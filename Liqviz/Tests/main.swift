@@ -53,7 +53,7 @@ near("OKLCH: L 1, no chroma is white (b)", white[2], 1)
 // Pure sRGB red has OKLab hue 29.23°.
 expect("OKLCH: hue of pure red", (OKLCH.hue(r: 1, g: 0, b: 0) * 100).rounded() / 100, 29.23)
 let back = OKLCH.srgb(l: 0.78, c: 0.16, h: 120)
-expect("OKLCH: hue survives a round trip", OKLCH.hue(r: back[0], g: back[1], b: back[2]).rounded(), 121)
+expect("OKLCH: hue survives a round trip", OKLCH.hue(r: back[0], g: back[1], b: back[2]).rounded(), 120)
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
