@@ -9,12 +9,13 @@
   Free and open source. Runs entirely on your Mac.
 </p>
 
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=GCJcX5NoG70">
-    <img src="https://img.youtube.com/vi/GCJcX5NoG70/maxresdefault.jpg" width="720" alt="Watch the Liqviz film on YouTube (32 s, with sound)">
-  </a><br>
-  <sub>▶ Watch the film (32 s, sound on)</sub>
-</p>
+> **Author's note**
+>
+> _Your note goes here._
+
+https://github.com/user-attachments/assets/33d0a75b-1fd5-4034-9bb9-91703f7be759
+
+<p align="center"><sub>Sound on. Also on <a href="https://www.youtube.com/watch?v=GCJcX5NoG70">YouTube</a> in 1440p.</sub></p>
 
 ---
 
