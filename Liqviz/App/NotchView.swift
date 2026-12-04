@@ -421,9 +421,10 @@ struct RollingLyrics: View {
                         let end = i + 1 < lines.count ? lines[i + 1].time : lines[i].time + 4
                         let dx = LyricMarquee.offset(width: w * fontScale * rowScale, available: textWidth,
                                                     elapsed: pos - lines[i].time, duration: end - lines[i].time, current: row == 0)
-                        // Fade departing letters gradually; previews and unscrolled beginnings stay clear.
+                        // Fade departing letters while keeping the rest of a moving line readable through its last word.
                         let scrolled = max(0, (w * fontScale * rowScale - textWidth) / 2 - dx)
                         let leftFade = min(1, scrolled / max(1, textWidth * 0.12))
+                        let rightEdge: Color = row == 0 && scrolled > 0 ? .black : .clear
                         Text(lines[i].text)
                             .font(.system(size: LyricMarquee.fontSize * fontScale, weight: .semibold))
                             .foregroundStyle(.white)
@@ -436,7 +437,7 @@ struct RollingLyrics: View {
                             .mask(LinearGradient(stops: [
                                 .init(color: .black.opacity(Double(1 - leftFade)), location: 0),
                                 .init(color: .black, location: 0.12),
-                                .init(color: .black, location: 0.88), .init(color: .clear, location: 1)
+                                .init(color: .black, location: 0.88), .init(color: rightEdge, location: 1)
                             ], startPoint: .leading, endPoint: .trailing).frame(width: avail, height: rowHeight + 12))
                             .offset(y: 4 + CGFloat(row) * rowHeight)
                     }
