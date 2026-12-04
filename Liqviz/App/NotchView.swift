@@ -265,6 +265,7 @@ struct ClosedBody: View {
 }
 
 struct TrackArtwork: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let image: NSImage?
     let side: CGFloat
     var highlight: Double = 0
@@ -282,14 +283,23 @@ struct TrackArtwork: View {
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .overlay {
             if highlight > 0 {
-                RoundedRectangle(cornerRadius: 7)
-                    .stroke(LinearGradient(colors: [.white, .white.opacity(0.45)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.25)
-                    .padding(-2)
-                    .shadow(color: .white.opacity(0.85), radius: 3)
-                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                    .opacity(highlight)
-                    .allowsHitTesting(false)
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { tick in
+                    let turn = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) / 5
+                    let angle = Angle.degrees(reduceMotion ? -135 : 360 * turn)
+                    let x = cos(angle.radians), y = sin(angle.radians)
+                    RoundedRectangle(cornerRadius: 7)
+                        .stroke(AngularGradient(stops: [
+                            .init(color: .white, location: 0),
+                            .init(color: .white.opacity(0.45), location: 0.18),
+                            .init(color: .white.opacity(0.45), location: 0.82),
+                            .init(color: .white, location: 1)
+                        ], center: .center, angle: angle), lineWidth: 1.25)
+                        .padding(-2)
+                        .shadow(color: .white.opacity(0.85), radius: 3, x: x, y: y)
+                        .shadow(color: .black.opacity(0.45), radius: 2, x: -x, y: -y)
+                }
+                .opacity(highlight)
+                .allowsHitTesting(false)
             }
         }
     }
