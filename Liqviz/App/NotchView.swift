@@ -231,36 +231,48 @@ struct ClosedBody: View {
             ZStack {
                 TrackArtwork(image: player.art, side: geo.artworkSize, highlight: player.playing ? 1 : 0)
                     .opacity(player.title.isEmpty ? 0 : handoffProgress.map { reversing ? min(1, $0 * 3) : 0 } ?? 1)
-                if let p = handoffProgress, let outgoing = player.outgoingArtwork {
-                    TrackArtwork(image: outgoing, side: geo.artworkSize)
-                        .opacity(max(0, 1 - p * 5)).offset(x: -geo.artworkSize * min(1, p * 5))
-                        .clipShape(RoundedRectangle(cornerRadius: 5))
-                }
+                if !reversing { departingArtwork }
             }
             .frame(width: geo.artworkSize, height: geo.artworkSize)
             .contentShape(Rectangle())
             .onTapGesture { player.openSource() }
             .frame(width: shoulder)
             Color.clear.frame(width: geo.notchWidth).allowsHitTesting(false)
-            Group {
-                if tuning.rightSlot.resolved(for: player.nextTrack) == .upNext, let track = player.nextTrack {
-                    TrackArtwork(image: player.nextArtwork, side: geo.artworkSize)
-                        .overlay(alignment: .bottomTrailing) {
-                            if track.repeating {
-                                Image(systemName: "repeat.1").font(.system(size: 8, weight: .semibold))
-                                    .foregroundStyle(.white).shadow(color: .black, radius: 2)
+            ZStack {
+                Group {
+                    if tuning.rightSlot.resolved(for: player.nextTrack) == .upNext, let track = player.nextTrack {
+                        TrackArtwork(image: player.nextArtwork, side: geo.artworkSize)
+                            .overlay(alignment: .bottomTrailing) {
+                                if track.repeating {
+                                    Image(systemName: "repeat.1").font(.system(size: 8, weight: .semibold))
+                                        .foregroundStyle(.white).shadow(color: .black, radius: 2)
+                                }
                             }
-                        }
-                        .accessibilityLabel("\(track.repeating ? "Repeating" : "Up next"): \(track.title), \(track.artist)")
-                        .accessibilityIdentifier("up-next-artwork")
-                } else {
-                    PlaybackModeControls(side: geo.artworkSize)
+                            .accessibilityLabel("\(track.repeating ? "Repeating" : "Up next"): \(track.title), \(track.artist)")
+                            .accessibilityIdentifier("up-next-artwork")
+                    } else {
+                        PlaybackModeControls(side: geo.artworkSize)
+                    }
                 }
+                // The moving cover owns the right slot until a reverse handoff finishes.
+                .opacity(handoffProgress.map { reversing ? 0 : min(1, max(0, ($0 - 0.2) / 0.5)) } ?? 1)
+                if reversing { departingArtwork }
             }
-            .opacity(handoffProgress.map { reversing ? max(0, ($0 - 0.85) / 0.15) : min(1, max(0, ($0 - 0.2) / 0.5)) } ?? 1)
             .frame(width: shoulder)
         }
         .frame(width: geo.glassWidth, height: geo.notchHeight)
+    }
+
+    @ViewBuilder private var departingArtwork: some View {
+        if let progress = handoffProgress, progress < 0.2, let outgoing = player.outgoingArtwork {
+            let slide = progress * 5
+            TrackArtwork(image: outgoing, side: geo.artworkSize)
+                .opacity(1 - slide)
+                .offset(x: geo.artworkSize * slide * (reversing ? 1 : -1))
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 

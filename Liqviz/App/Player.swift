@@ -197,6 +197,7 @@ final class Player: ObservableObject {
             source: source, previousID: currentItemID, currentID: itemID, oldNext: nextTrack,
             newNext: incomingNext, requestedPrevious: requestedPrevious)
         let promotedArtwork = direction == .forward ? nextArtwork : nil
+        let returningToQueue = direction == .backward && incomingNext?.id == currentItemID
         if sourceChanged {
             modeRevision += 1
             snapshotRevision += 1
@@ -209,7 +210,8 @@ final class Player: ObservableObject {
             if let direction, Tuning.shared.rightSlot == .upNext,
                nextTrack != nil || incomingNext != nil,
                !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-                outgoingArtwork = direction == .forward ? art : nil
+                // Keep the departing cover before the new queue replaces the right slot.
+                outgoingArtwork = direction == .forward ? art : nextArtwork
                 handoffArtwork = direction == .forward ? promotedArtwork : art
                 let event = TrackHandoff(direction: direction, started: now)
                 handoff = event
@@ -228,8 +230,9 @@ final class Player: ObservableObject {
         }
         currentItemID = itemID
         if j.keys.contains("upNext") {
-            if incomingNext != nextTrack {
-                nextArtwork = incomingNext?.artworkData.flatMap { Data(base64Encoded: $0) }.flatMap { NSImage(data: $0) }
+            if incomingNext != nextTrack || returningToQueue {
+                nextArtwork = (returningToQueue ? art : nil)
+                    ?? incomingNext?.artworkData.flatMap { Data(base64Encoded: $0) }.flatMap { NSImage(data: $0) }
                 nextTrack = incomingNext
             }
         } else if sourceChanged || itemChanged {
