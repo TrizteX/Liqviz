@@ -67,20 +67,17 @@ struct SettingsView: View {
                 row("Lyric delay (s)", "Positive values show lyrics later. Negative values show them earlier.", $t.lyricDelay, -3...3)
             }
             Section("Glass") {
-                Slider(value: $t.glassFrost, in: 0...1, step: 0.05) {
-                    Text("Frost amount")
-                } minimumValueLabel: {
-                    Text("Liquid Glass")
-                } maximumValueLabel: {
-                    Text("Frosted")
+                Picker("Finish", selection: $t.glassMode) {
+                    ForEach(GlassMode.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
-                .accessibilityIdentifier("glass-frost")
-                .accessibilityValue(t.glassFrost.formatted(.percent.precision(.fractionLength(0))))
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("glass-mode")
                 .help("Liquid Glass bends the backdrop around the notch. Allow Screen Recording for refraction.")
                 Toggle("Tint glass with wave colors", isOn: $t.tintGlassWithWaves)
-                    .help("Blend the active wave colors into the frosted background.")
+                    .help("Blend the active wave colors into either glass background.")
                 Toggle("Soften waves with glass", isOn: $t.frostWaves)
-                    .help("Apply the frost amount to Stem waves and Stem strands.")
+                    .disabled(t.glassMode != .frosted)
+                    .help("Soften Stem waves and Stem strands when Frosted is selected.")
             }
             Section("Visualizer colours") {
                 control("Scheme", "Custom: your own colour per flow. Balanced: four evenly spaced hues of equal brightness. Album: Balanced, built around the album art's main colour.") {

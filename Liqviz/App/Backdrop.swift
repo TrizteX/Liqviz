@@ -18,7 +18,7 @@ final class Backdrop: NSObject, ObservableObject, SCStreamOutput, @unchecked Sen
     private static let imageContext = CIContext(options: [.cacheIntermediates: false])
     // Kept on the sample queue so changing Settings can re-render a paused capture.
     private var capture: CIImage?
-    private var frost = Tuning.defaultGlassFrost
+    private var frost = GlassMode.liquidGlass.rawValue
     private var nextFrostedFrame = DispatchTime(uptimeNanoseconds: 0)
     private var pendingRender: DispatchWorkItem?
     private var lastSum: UInt64 = 0, lastLook = Date.distantPast

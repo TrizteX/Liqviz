@@ -30,8 +30,8 @@ struct GlassView: View {
         let hasLyrics = !player.lines.isEmpty
         let H: CGFloat = hasLyrics ? 46 : 34
         let calm = visualizer == .calm
-        let frost = tuning.glassFrost
-        let blendWaveColors = frost > 0 && tuning.tintGlassWithWaves
+        let frost = tuning.glassMode.rawValue
+        let blendWaveColors = !calm && tuning.tintGlassWithWaves
         let waveFrost = tuning.frostWaves ? frost : 0
         let image = backdrop.image(for: frost)
         let frostSize = CGSize(width: W - 2, height: bh + H - 1)
@@ -54,7 +54,7 @@ struct GlassView: View {
                             .overlay {
                                 if let tint {
                                     UnevenRoundedRectangle(bottomLeadingRadius: 17, bottomTrailingRadius: 17)
-                                        .fill(tint).opacity(frost)
+                                        .fill(tint)
                                 }
                             }
                             .offset(x: geo.centerOffset)
@@ -70,7 +70,7 @@ struct GlassView: View {
                     }
                     .frame(width: renderWidth, height: glassBand)
                     .overlay {
-                        if image != nil, let tint { tint.opacity(frost) }
+                        if image != nil, let tint { tint }
                     }
                     .layerEffect(ShaderLibrary.default.laneRim(
                         // Black exactly over the real notch, 1 pt wider each side so both lit seams land on real

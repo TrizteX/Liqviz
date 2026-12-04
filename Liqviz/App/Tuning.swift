@@ -7,10 +7,24 @@ enum DisappearStyle: String, CaseIterable {
     var label: String { self == .intoNotch ? "Into notch" : "Melt away" }
 }
 
+enum GlassMode: Double, CaseIterable {
+    case liquidGlass = 0, frosted = 1
+
+    var label: String { self == .frosted ? "Frosted" : "Liquid Glass" }
+
+    static func restore(_ value: Any?, previousFinish: String?) -> Self? {
+        if let amount = value as? Double, amount.isFinite { return amount >= 0.5 ? .frosted : .liquidGlass }
+        switch previousFinish {
+        case "clear": return .liquidGlass
+        case "frosted": return .frosted
+        default: return nil
+        }
+    }
+}
+
 /// The visualizer's look, edited in Settings and saved in UserDefaults (keys "t.*").
 final class Tuning: ObservableObject {
     static let shared = Tuning()
-    static let defaultGlassFrost = 0.0
     /// Defaults: the look saved on 2026-12-02 (revision d). Every setting is per flow: drums, bass, melody, voice.
     static let defaultColors: [[Double]] = [[0.019, 0, 1, 1], [1, 0.64, 0, 1], [0.142, 1, 0, 1], [1, 0, 0.033, 1]]
     static let defaults: [String: [Double]] = [
@@ -21,7 +35,7 @@ final class Tuning: ObservableObject {
         ["colors": defaultColors, "scheme": 0, "baseHue": 30.0, "awayAfter": 15.0, "meltTime": 1.35, "meltOutward": false,
          "animateLyrics": true, "rightSlot": RightSlotContent.playbackModes.rawValue,
          "handoffStyle": HandoffStyle.throughNotch.rawValue, "lyricDelay": 0.0,
-         "disappearStyle": DisappearStyle.meltAway.rawValue, "glassFrost": defaultGlassFrost,
+         "disappearStyle": DisappearStyle.meltAway.rawValue, "glassFrost": GlassMode.liquidGlass.rawValue,
          "tintGlassWithWaves": true, "frostWaves": false]) { a, _ in a }
     private let ud = UserDefaults.standard
     @Published var damping: [Double] { didSet { save("damping", damping) } }
@@ -44,11 +58,11 @@ final class Tuning: ObservableObject {
     @Published var baseHue: Double { didSet { ud.set(baseHue, forKey: "t.f.baseHue") } }
     /// The artwork's main OKLCH hue in degrees; set by Player.
     var albumHue: Double = 30
-    @Published var glassFrost = Tuning.frostAmount(
+    @Published var glassMode = GlassMode.restore(
         UserDefaults.standard.object(forKey: "t.glassFrost"),
         previousFinish: UserDefaults.standard.string(forKey: "t.glassFinish")
-    ) ?? Tuning.defaultGlassFrost {
-        didSet { ud.set(glassFrost, forKey: "t.glassFrost") }
+    ) ?? .liquidGlass {
+        didSet { ud.set(glassMode.rawValue, forKey: "t.glassFrost") }
     }
     @Published var tintGlassWithWaves = UserDefaults.standard.object(forKey: "t.tintGlassWithWaves") as? Bool ?? true {
         didSet { ud.set(tintGlassWithWaves, forKey: "t.tintGlassWithWaves") }
@@ -108,7 +122,7 @@ final class Tuning: ObservableObject {
          "gains": gains, "hitW": hitW, "holdW": holdW, "curve": curve, "colors": colors, "scheme": scheme, "baseHue": baseHue,
          "awayAfter": awayAfter, "meltTime": meltTime, "meltOutward": meltOutward, "animateLyrics": animateLyrics,
          "rightSlot": rightSlot.rawValue, "handoffStyle": handoffStyle.rawValue, "lyricDelay": lyricDelay,
-         "disappearStyle": disappearStyle.rawValue, "glassFrost": glassFrost,
+         "disappearStyle": disappearStyle.rawValue, "glassFrost": glassMode.rawValue,
          "tintGlassWithWaves": tintGlassWithWaves, "frostWaves": frostWaves]
     }
 
@@ -144,22 +158,13 @@ final class Tuning: ObservableObject {
         meltTime = l["meltTime"] as? Double ?? meltTime
         meltOutward = l["meltOutward"] as? Bool ?? meltOutward
         if let raw = l["disappearStyle"] as? String, let style = DisappearStyle(rawValue: raw) { disappearStyle = style }
-        glassFrost = Self.frostAmount(l["glassFrost"], previousFinish: l["glassFinish"] as? String) ?? glassFrost
+        glassMode = GlassMode.restore(l["glassFrost"], previousFinish: l["glassFinish"] as? String) ?? glassMode
         tintGlassWithWaves = l["tintGlassWithWaves"] as? Bool ?? tintGlassWithWaves
         frostWaves = l["frostWaves"] as? Bool ?? frostWaves
         animateLyrics = l["animateLyrics"] as? Bool ?? animateLyrics
         if let raw = l["rightSlot"] as? String, let content = RightSlotContent(rawValue: raw) { rightSlot = content }
         if let raw = l["handoffStyle"] as? String, let style = HandoffStyle(rawValue: raw) { handoffStyle = style }
         if let delay = l["lyricDelay"] as? Double { lyricDelay = min(3, max(-3, delay)) }
-    }
-
-    private static func frostAmount(_ value: Any?, previousFinish: String?) -> Double? {
-        if let amount = value as? Double, amount.isFinite { return min(1, max(0, amount)) }
-        switch previousFinish {
-        case "clear": return 0
-        case "frosted": return 1
-        default: return nil
-        }
     }
 
     /// The colours drawn. Balanced and Album: four hues 90° apart at equal perceived lightness and chroma
