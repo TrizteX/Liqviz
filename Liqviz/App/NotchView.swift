@@ -425,8 +425,11 @@ struct RollingLyrics: View {
                                                     elapsed: pos - lines[i].time, duration: end - lines[i].time, current: row == 0)
                         let scrolled = max(0, halfOverflow - dx)
                         let leftFade = min(1, scrolled / max(1, textWidth * 0.12))
-                        // Keep the trailing fade until the current line reaches its final words.
-                        let rightEdge: Color = row == 0 && halfOverflow > 0 && dx <= -halfOverflow ? .black : .clear
+                        // Ease out the trailing fade as the current line finishes its scroll.
+                        let revealDistance = min(halfOverflow * 0.4, textWidth * 0.12)
+                        let remaining = max(0, halfOverflow + dx)
+                        let reveal = row == 0 && revealDistance > 0 ? max(0, 1 - remaining / revealDistance) : 0
+                        let rightOpacity = reveal * reveal * (3 - 2 * reveal)
                         Text(lines[i].text)
                             .font(.system(size: LyricMarquee.fontSize * fontScale, weight: .semibold))
                             .foregroundStyle(.white)
@@ -439,7 +442,8 @@ struct RollingLyrics: View {
                             .mask(LinearGradient(stops: [
                                 .init(color: .black.opacity(Double(1 - leftFade)), location: 0),
                                 .init(color: .black, location: 0.12),
-                                .init(color: .black, location: 0.88), .init(color: rightEdge, location: 1)
+                                .init(color: .black, location: 0.88),
+                                .init(color: .black.opacity(Double(rightOpacity)), location: 1)
                             ], startPoint: .leading, endPoint: .trailing).frame(width: avail, height: rowHeight + 12))
                             .offset(y: 4 + CGFloat(row) * rowHeight)
                     }
