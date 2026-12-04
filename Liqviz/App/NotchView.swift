@@ -234,10 +234,10 @@ struct ClosedBody: View {
                 if let p = handoffProgress, let outgoing = player.outgoingArtwork {
                     TrackArtwork(image: outgoing, side: geo.artworkSize)
                         .opacity(max(0, 1 - p * 5)).offset(x: -geo.artworkSize * min(1, p * 5))
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
                 }
             }
             .frame(width: geo.artworkSize, height: geo.artworkSize)
-            .clipShape(RoundedRectangle(cornerRadius: 5))
             .contentShape(Rectangle())
             .onTapGesture { player.openSource() }
             .frame(width: shoulder)
@@ -283,9 +283,10 @@ struct TrackArtwork: View {
         .overlay {
             if highlight > 0 {
                 RoundedRectangle(cornerRadius: 5)
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.2)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                    .shadow(color: .white.opacity(0.55), radius: 1.5)
+                    .stroke(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.2)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    .shadow(color: .white.opacity(0.70), radius: 2.5)
+                    .shadow(color: .black.opacity(0.30), radius: 2, y: 1)
                     .opacity(highlight)
             }
         }
