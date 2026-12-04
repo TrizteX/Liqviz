@@ -21,17 +21,10 @@ You need a Mac with Apple Silicon and macOS 26, Xcode 26, and Rust ([rustup.rs](
 Command-line alternative: `scripts/build-app.sh` builds `build/Liqviz.app`, and `scripts/make-dmg.sh` packs it into a
 disk image.
 
-**Permissions during development.** Ad-hoc builds are identified by a hash that changes with each rebuild.
-For local updates, create a self-signed Code Signing identity in Keychain Access (Certificate Assistant → Create a
-Certificate) and trust it for code signing. Save the identity name once so `scripts/build-app.sh` reuses it:
-
-```sh
-defaults write io.github.trizteX.liqviz LocalSigningIdentity -string "<identity name>"
-scripts/build-app.sh
-```
-
-`LIQVIZ_SIGN_ID` takes precedence over the saved identity. Keep the same signing identity and bundle identifier on
-later builds. Switching from an existing ad-hoc copy to the signed copy can require granting permissions once again.
+**Permissions during development.** Builds are signed ad hoc, so macOS treats each rebuild as a new app and asks for
+System Audio Recording and Screen Recording again. To stop that, create a self-signed code-signing certificate in
+Keychain Access (Certificate Assistant → Create a Certificate, type "Code Signing") and build with
+`LIQVIZ_SIGN_ID="<its name>" scripts/build-app.sh`.
 
 ## How the code is laid out
 

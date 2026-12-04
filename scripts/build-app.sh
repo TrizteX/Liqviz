@@ -2,13 +2,14 @@
 # Builds build/Liqviz.app from the command line (the release build): the app, its shaders and audio helper, then
 # everything scripts/embed.sh adds (stem separator, model, media adapter, icons).
 #
-# Signing: LIQVIZ_SIGN_ID overrides the local signing identity. See CONTRIBUTING.md for setup.
+# Signing: ad-hoc by default. macOS then asks for permissions again after every rebuild; to avoid that, make a
+# self-signed code-signing certificate in Keychain Access and pass its name: LIQVIZ_SIGN_ID="My Cert" scripts/build-app.sh
 # Model: $LIQVIZ_MODEL, default build/stemgenrt-independent.onnx (scripts/fetch-model.sh gets it).
 set -e
 cd "$(dirname "$0")/.."
 APP=build/Liqviz.app
 C=$APP/Contents
-ID=${LIQVIZ_SIGN_ID:-$(defaults read io.github.trizteX.liqviz LocalSigningIdentity 2>/dev/null || printf '%s' -)}
+ID=${LIQVIZ_SIGN_ID:--}
 
 rm -rf "$APP"
 mkdir -p "$C/MacOS" "$C/Resources"
