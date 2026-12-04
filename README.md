@@ -41,8 +41,8 @@ strand that moves only with its own part. When the music stops, the glass melts 
 - **Settings → Lyrics → Animate lyrics** turns the original vocal pulse and animated line changes on or off.
   It starts enabled and remembers your choice. Long lines still scroll when animation is off.
 - **Lyric delay** fine-tunes sync. Positive amounts show lyrics later.
-- Short rows stay centered. Long rows show their first words; overflow fades at the right edge and becomes
-  clear as the current line scrolls inward. Departing letters fade at the left edge as scrolling begins.
+- Short rows stay centered. Long rows show their first words. The right-edge fade eases out as the current
+  line reaches its final words. Departing letters fade at the left edge as scrolling begins.
   Preview lines keep their beginning visible.
 - No synced lyrics? It shows the title and artist instead.
 
@@ -71,9 +71,9 @@ strand that moves only with its own part. When the music stops, the glass melts 
 
 **Controls**
 - **Settings → Notch → Right side** switches between **Shuffle / repeat** and **Up next**. Up next shows the
-  queued song's artwork in a smaller muted tile. It grows as it becomes current and shrinks on the reverse
-  handoff. Hover either cover to read the title and artists. Long labels
-  scroll in place. Players with no upcoming-song queue (including
+  queued song's artwork in full color at the same size as the current cover. The playing cover has a moving
+  glass rim, which stays still with Reduce Motion enabled. Hover either cover to see the title and artist in
+  place of the lyrics. Long labels scroll in place. Players with no upcoming-song queue (including
   typical Safari/Chrome playback), or an empty queue, automatically show the shuffle/repeat control instead.
   The Up next choice stays saved and returns automatically when queue data is available again.
 - **Settings → Notch → Song transition** chooses **Through notch** or **Below notch**. When the previewed song
@@ -81,8 +81,6 @@ strand that moves only with its own part. When the music stops, the glass melts 
   reverses the cover and ripple as the outgoing song returns to Up next. Repeat-one shows the
   repeating track without a false handoff. Calm glass stays calm, and Reduce Motion suppresses this animation.
 - Point at the notch: previous, play/pause and next appear in the glass.
-- Hover over the cover art to show the song title in place of lyrics. Move off the artwork to return to the
-  usual lyrics or playback controls. Clicking the artwork still opens the playing app.
 - The upper-right icon matches the transport buttons. Each click cycles **Shuffle → Repeat all → Repeat one
   → Normal playback**, without a pop-up. Normal playback dims the shuffle symbol. The click target stays the
   size of the artwork. Unsupported modes are skipped; players with no mode controls show a dimmed icon.
