@@ -37,6 +37,7 @@ struct NotchGeometry {
         artworkSize + (nextArtworkSize - artworkSize) * position
     }
     var glassWidth: CGFloat { notchWidth + 102 }
+    var renderWidth: CGFloat { min(windowSize.width, glassWidth + 64 + 2 * abs(centerOffset)) }
     var slotCenter: CGFloat { (notchWidth + glassWidth) / 4 }
 
     /// Centres artwork between the hardware notch and the outer glass edge.

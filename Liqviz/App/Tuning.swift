@@ -1,6 +1,12 @@
 import AppKit
 import SwiftUI
 
+enum DisappearStyle: String, CaseIterable {
+    case meltAway, intoNotch
+
+    var label: String { self == .intoNotch ? "Into notch" : "Melt away" }
+}
+
 /// The visualizer's look, edited in Settings and saved in UserDefaults (keys "t.*").
 final class Tuning: ObservableObject {
     static let shared = Tuning()
@@ -12,8 +18,10 @@ final class Tuning: ObservableObject {
         "gains": [1.55, 1.53, 1.49, 5], "hitW": [2, 1.07, 2, 4], "holdW": [0, 0, 0, 0], "curve": [0.3, 0.3, 0.3, 0.3]]
     static let defaultLook: [String: Any] = (defaults as [String: Any]).merging(
         ["colors": defaultColors, "scheme": 0, "baseHue": 30.0, "awayAfter": 15.0, "meltTime": 1.35, "meltOutward": false,
-         "animateLyrics": true, "lyricDelay": 0.0,
-         "rightSlot": RightSlotContent.playbackModes.rawValue, "handoffStyle": HandoffStyle.throughNotch.rawValue]) { a, _ in a }
+         "animateLyrics": true, "rightSlot": RightSlotContent.playbackModes.rawValue,
+         "handoffStyle": HandoffStyle.throughNotch.rawValue, "lyricDelay": 0.0,
+         "disappearStyle": DisappearStyle.meltAway.rawValue, "glassFrost": 1.0,
+         "tintGlassWithWaves": true, "frostWaves": false]) { a, _ in a }
     private let ud = UserDefaults.standard
     @Published var damping: [Double] { didSet { save("damping", damping) } }
     @Published var spread: [Double] { didSet { save("spread", spread) } }
@@ -35,6 +43,18 @@ final class Tuning: ObservableObject {
     @Published var baseHue: Double { didSet { ud.set(baseHue, forKey: "t.f.baseHue") } }
     /// The artwork's main OKLCH hue in degrees; set by Player.
     var albumHue: Double = 30
+    @Published var glassFrost = Tuning.frostAmount(
+        UserDefaults.standard.object(forKey: "t.glassFrost"),
+        previousFinish: UserDefaults.standard.string(forKey: "t.glassFinish")
+    ) ?? 1 {
+        didSet { ud.set(glassFrost, forKey: "t.glassFrost") }
+    }
+    @Published var tintGlassWithWaves = UserDefaults.standard.object(forKey: "t.tintGlassWithWaves") as? Bool ?? true {
+        didSet { ud.set(tintGlassWithWaves, forKey: "t.tintGlassWithWaves") }
+    }
+    @Published var frostWaves = UserDefaults.standard.bool(forKey: "t.frostWaves") {
+        didSet { ud.set(frostWaves, forKey: "t.frostWaves") }
+    }
     @Published var rightSlot = RightSlotContent(rawValue: UserDefaults.standard.string(forKey: "t.rightSlot") ?? "") ?? .playbackModes {
         didSet { ud.set(rightSlot.rawValue, forKey: "t.rightSlot") }
     }
@@ -57,6 +77,9 @@ final class Tuning: ObservableObject {
     }
     @Published var meltOutward: Bool = UserDefaults.standard.bool(forKey: "t.meltOutward") {
         didSet { ud.set(meltOutward, forKey: "t.meltOutward") }
+    }
+    @Published var disappearStyle = DisappearStyle(rawValue: UserDefaults.standard.string(forKey: "t.disappearStyle") ?? "") ?? .meltAway {
+        didSet { ud.set(disappearStyle.rawValue, forKey: "t.disappearStyle") }
     }
 
     private func save(_ k: String, _ v: [Double]) { ud.set(v, forKey: "t.f." + k) }
@@ -82,9 +105,10 @@ final class Tuning: ObservableObject {
     private var look: [String: Any] {
         ["damping": damping, "spread": spread, "maxOut": maxOut, "maxIn": maxIn, "lineWidth": lineWidth, "glow": glow,
          "gains": gains, "hitW": hitW, "holdW": holdW, "curve": curve, "colors": colors, "scheme": scheme, "baseHue": baseHue,
-         "awayAfter": awayAfter, "meltTime": meltTime, "meltOutward": meltOutward,
-         "animateLyrics": animateLyrics, "lyricDelay": lyricDelay,
-         "rightSlot": rightSlot.rawValue, "handoffStyle": handoffStyle.rawValue]
+         "awayAfter": awayAfter, "meltTime": meltTime, "meltOutward": meltOutward, "animateLyrics": animateLyrics,
+         "rightSlot": rightSlot.rawValue, "handoffStyle": handoffStyle.rawValue, "lyricDelay": lyricDelay,
+         "disappearStyle": disappearStyle.rawValue, "glassFrost": glassFrost,
+         "tintGlassWithWaves": tintGlassWithWaves, "frostWaves": frostWaves]
     }
 
     /// Stores the current settings under `name`, replacing a look of the same name.
@@ -118,10 +142,23 @@ final class Tuning: ObservableObject {
         awayAfter = l["awayAfter"] as? Double ?? awayAfter
         meltTime = l["meltTime"] as? Double ?? meltTime
         meltOutward = l["meltOutward"] as? Bool ?? meltOutward
+        if let raw = l["disappearStyle"] as? String, let style = DisappearStyle(rawValue: raw) { disappearStyle = style }
+        glassFrost = Self.frostAmount(l["glassFrost"], previousFinish: l["glassFinish"] as? String) ?? glassFrost
+        tintGlassWithWaves = l["tintGlassWithWaves"] as? Bool ?? tintGlassWithWaves
+        frostWaves = l["frostWaves"] as? Bool ?? frostWaves
         animateLyrics = l["animateLyrics"] as? Bool ?? animateLyrics
-        lyricDelay = min(3, max(-3, l["lyricDelay"] as? Double ?? lyricDelay))
         if let raw = l["rightSlot"] as? String, let content = RightSlotContent(rawValue: raw) { rightSlot = content }
         if let raw = l["handoffStyle"] as? String, let style = HandoffStyle(rawValue: raw) { handoffStyle = style }
+        if let delay = l["lyricDelay"] as? Double { lyricDelay = min(3, max(-3, delay)) }
+    }
+
+    private static func frostAmount(_ value: Any?, previousFinish: String?) -> Double? {
+        if let amount = value as? Double, amount.isFinite { return min(1, max(0, amount)) }
+        switch previousFinish {
+        case "clear": return 0
+        case "frosted": return 1
+        default: return nil
+        }
     }
 
     /// The colours drawn. Balanced and Album: four hues 90° apart at equal perceived lightness and chroma
