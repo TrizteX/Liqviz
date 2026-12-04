@@ -23,8 +23,8 @@ https://github.com/user-attachments/assets/33d0a75b-1fd5-4034-9bb9-91703f7be759
 
 ---
 
-Play a song in Spotify or YouTube Music. Liqviz wraps the notch in clear, liquid glass, shows the lyrics a moment
-before they are sung, and splits the music, live, into drums, bass, voice and melody. Each one gets its own glowing
+Play a song in Spotify, Apple Music, or a music site in Firefox, Safari or Chrome. Liqviz wraps the notch in clear,
+liquid glass, shows the lyrics a moment before they are sung, and splits the music, live, into drums, bass, voice and melody. Each one gets its own glowing
 strand that moves only with its own part. When the music stops, the glass melts away.
 
 <p align="center"><img src="docs/hero.gif" width="720" alt="Three Liqviz styles playing the same song side by side"></p>
@@ -38,6 +38,12 @@ strand that moves only with its own part. When the music stops, the glass melts 
   fact. Fast lines (rap) get less lead, so a line is never replaced before it is sung.
 - Two rolling lines: the current one, and the next one rising behind it. A line too long for the glass shrinks a
   little, then glides from its start to its end while it is sung.
+- **Settings → Lyrics → Animate lyrics** turns the original vocal pulse and animated line changes on or off.
+  It starts enabled and remembers your choice. Long lines still scroll when animation is off.
+- **Lyric delay** fine-tunes sync. Positive amounts show lyrics later.
+- Short rows stay centered. Long rows show their first words. The right-edge fade eases out as the current
+  line reaches its final words. Departing letters fade at the left edge as scrolling begins.
+  Preview lines keep their beginning visible.
 - No synced lyrics? It shows the title and artist instead.
 
 **Visualizer**
@@ -53,18 +59,41 @@ strand that moves only with its own part. When the music stops, the glass melts 
 - The voice strand also makes the current lyric line glow and swell slightly as the singer pushes.
 
 **Glass**
-- Clear glass wraps the notch and hangs just below it. It shows what is behind it (your wallpaper, windows, the
-  menu bar), bent at its edges like thick glass, with faint colour fringes.
+- **Settings → Glass → Finish** offers **Liquid Glass** and **Frosted**. Liquid Glass is the default and bends
+  the backdrop around the notch rim. Refraction uses Screen Recording permission. Liqviz uses system glass
+  when a captured backdrop is unavailable.
+- **Tint glass with wave colors** blends the active colors into either background in **Stem waves** and
+  **Stem strands**. It is on by default. **Soften waves with glass** separately softens their glow in Frosted mode.
 - Its lower edge follows the outermost strand, so the glass itself moves with the music.
-- **Melt away:** after 15 s with nothing playing, the glass pinches, sags, blurs and fades until only the notch is
-  left. It springs back when music plays, or when you point at the notch.
+- **Disappear:** after 15 s with nothing playing, the glass hides. Choose **Melt away** for the original
+  downward animation or **Into notch** to have the glass narrow and tuck upward in one motion. It follows
+  the same path in reverse when music plays or you point at the notch.
 
 **Controls**
+- **Settings → Notch → Right side** switches between **Shuffle / repeat** and **Up next**. Up next shows the
+  queued song's artwork in full color at the same size as the current cover. The playing cover has a moving
+  glass rim, which stays still with Reduce Motion enabled. Hover either cover to see the title and artist in
+  place of the lyrics. Long labels scroll in place. Players with no upcoming-song queue (including
+  typical Safari/Chrome playback), or an empty queue, automatically show the shuffle/repeat control instead.
+  The Up next choice stays saved and returns automatically when queue data is available again.
+- **Settings → Notch → Song transition** chooses **Through notch** or **Below notch**. When the previewed song
+  becomes current, its cover moves right-to-left and the strands get a brief travelling ripple. Previous
+  reverses the cover and ripple as the outgoing song returns to Up next. Repeat-one shows the
+  repeating track without a false handoff. Calm glass stays calm, and Reduce Motion suppresses this animation.
 - Point at the notch: previous, play/pause and next appear in the glass.
-- Click the cover art to bring the playing app to the front (Spotify, or Firefox for YouTube Music).
+- The upper-right icon matches the transport buttons. Each click cycles **Shuffle → Repeat all → Repeat one
+  → Normal playback**, without a pop-up. Normal playback dims the shuffle symbol. The click target stays the
+  size of the artwork. Unsupported modes are skipped; players with no mode controls show a dimmed icon.
+  The icon responds immediately; Music confirms the change before another mode click is accepted. A failed
+  change rolls back to the reported mode. There is no fixed delay after a mode command.
+  The icon follows Apple Music's live shuffle/repeat settings through the existing one-second poll, including
+  changes made directly in Music. When both are enabled, the repeat symbol carries a small shuffle mark.
+  Other players use reported state when available, with the last Liqviz selection as a fallback. Apple Music
+  radio and AutoPlay queues may ignore mode commands when its own controls are inactive.
+- Click the cover art to bring the playing app or browser to the front.
 - Cover art for YouTube Music, which sends none to macOS, is looked up on the iTunes Search API. A cover is shown
   only when the artist and the album or title match; otherwise you see a music-note tile.
-- The tap follows whichever app is playing: switch from Spotify to YouTube Music and the visualizer follows within
+- The tap follows whichever app is playing: switch between supported players and the visualizer follows within
   a couple of seconds.
 
 **Make it yours** (menu bar icon → Settings…)
@@ -73,7 +102,7 @@ strand that moves only with its own part. When the music stops, the glass melts 
   (thickness, glow). Every setting has a (?) that explains it.
 - Colour schemes: **Custom** (your colours), **Balanced** (four hues 90° apart at equal perceived brightness, with
   a base-hue slider), or **Album** (Balanced, built around the cover's main colour, so it changes with each song).
-- Disappear: how long to wait before melting, how long the melt takes, inward or outward.
+- Disappear: style, wait time, animation length and direction for Melt away.
 - **Saved looks:** name the current settings, then load or delete them later. Reset to defaults any time.
 - Launch at login, from the menu bar.
 
@@ -84,7 +113,7 @@ strand that moves only with its own part. When the music stops, the glass melts 
 ## Requirements
 - A Mac with Apple Silicon (M1 or later) and a notch.
 - macOS 26 (Tahoe) or later.
-- Spotify (desktop app) or YouTube Music in Firefox.
+- Spotify or Apple Music (desktop apps), or a music site in Firefox, Safari or Google Chrome.
 
 ## Install
 1. Download `Liqviz-<version>.dmg` from [Releases](../../releases/latest).
@@ -94,7 +123,8 @@ strand that moves only with its own part. When the music stops, the glass melts 
 4. Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to Liqviz. Confirm.
    You only do this once.
 5. Liqviz's welcome window asks for two permissions. Each row gets a tick once it works:
-   - **System Audio Recording**, so the visualizer can hear the music.
+   - **System Audio Recording**, so the visualizer can hear the music. Its Working tick appears only after a
+     supported player connects; a missing tick alone does not mean permission was denied.
    - **Screen Recording**, so the glass can show what is behind it.
 
    Both live in **System Settings → Privacy & Security → Screen & System Audio Recording**. Reopen the welcome
@@ -115,9 +145,11 @@ If the visualizer stays flat, do the same in the **System Audio Recording Only**
 update, because Liqviz is not signed with a paid Apple Developer ID.
 
 ## Privacy
-- Audio is captured only from Spotify and Firefox, and it is analysed on your Mac. It never leaves it.
-- The screen behind the glass (a 130-point band at the top) is captured only to draw the glass. It is not saved or
-  sent anywhere.
+- Audio is captured only from Spotify, Firefox, Apple Music, Safari and Chrome, and it is analysed on your Mac.
+  It never leaves it. Browser capture includes audio from all playing tabs, not only music sites. Safari’s shared
+  WebKit audio process is captured only when its owning app is identified as Safari.
+- Refracted glass reads a narrow strip behind the notch with Screen Recording permission. Liqviz processes
+  those frames locally and does not save or send them.
 - Over the internet, Liqviz sends only the song's title, artist, album and length: to LRCLIB for lyrics, and to the
   iTunes Search API for missing cover art. No accounts, no analytics.
 
