@@ -32,10 +32,6 @@ struct NotchGeometry {
     var centerOffset: CGFloat = 0
 
     var artworkSize: CGFloat { notchHeight - 10 }
-    var nextArtworkSize: CGFloat { artworkSize * 0.84 }
-    func artworkSize(at position: Double) -> CGFloat {
-        artworkSize + (nextArtworkSize - artworkSize) * position
-    }
     var glassWidth: CGFloat { notchWidth + 102 }
     var renderWidth: CGFloat { min(windowSize.width, glassWidth + 64 + 2 * abs(centerOffset)) }
     var slotCenter: CGFloat { (notchWidth + glassWidth) / 4 }
@@ -48,9 +44,9 @@ struct NotchGeometry {
     }
 
     func rightSlotFrame(in screen: CGRect) -> CGRect {
-        CGRect(x: screen.midX + centerOffset + slotCenter - nextArtworkSize / 2,
-               y: screen.maxY - (notchHeight + nextArtworkSize) / 2,
-               width: nextArtworkSize, height: nextArtworkSize)
+        CGRect(x: screen.midX + centerOffset + slotCenter - artworkSize / 2,
+               y: screen.maxY - (notchHeight + artworkSize) / 2,
+               width: artworkSize, height: artworkSize)
     }
 
     /// The built-in display's notch; a 200 × 32 pt stand-in on a screen without one.

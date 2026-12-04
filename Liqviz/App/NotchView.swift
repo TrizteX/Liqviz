@@ -112,7 +112,8 @@ struct GlassView: View {
                     if let progress, let position {
                         let through = tuning.handoffStyle == .throughNotch
                         let x = windowSize.width / 2 + geo.centerOffset + geo.slotCenter * (2 * position - 1)
-                        TrackArtwork(image: player.handoffArtwork, side: geo.artworkSize(at: position), preview: position)
+                        TrackArtwork(image: player.handoffArtwork, side: geo.artworkSize,
+                                     highlight: player.playing ? 1 - position : 0)
                             .position(x: x,
                                       y: bh / 2 + (through ? 0 : sin(.pi * progress) * (bh / 2 + geo.artworkSize / 2 + 6)))
                             .mask(alignment: .top) {
@@ -223,7 +224,7 @@ struct ClosedBody: View {
         let shoulder = geo.glassWidth / 2 - geo.notchWidth / 2
         HStack(spacing: 0) {
             ZStack {
-                TrackArtwork(image: player.art, side: geo.artworkSize)
+                TrackArtwork(image: player.art, side: geo.artworkSize, highlight: player.playing ? 1 : 0)
                     .opacity(player.title.isEmpty ? 0 : handoffProgress.map { reversing ? min(1, $0 * 3) : 0 } ?? 1)
                 if let p = handoffProgress, let outgoing = player.outgoingArtwork {
                     TrackArtwork(image: outgoing, side: geo.artworkSize)
@@ -238,7 +239,7 @@ struct ClosedBody: View {
             Color.clear.frame(width: geo.notchWidth).allowsHitTesting(false)
             Group {
                 if tuning.rightSlot.resolved(for: player.nextTrack) == .upNext, let track = player.nextTrack {
-                    TrackArtwork(image: player.nextArtwork, side: geo.nextArtworkSize, preview: 1)
+                    TrackArtwork(image: player.nextArtwork, side: geo.artworkSize)
                         .overlay(alignment: .bottomTrailing) {
                             if track.repeating {
                                 Image(systemName: "repeat.1").font(.system(size: 8, weight: .semibold))
@@ -261,7 +262,7 @@ struct ClosedBody: View {
 struct TrackArtwork: View {
     let image: NSImage?
     let side: CGFloat
-    var preview: Double = 0
+    var highlight: Double = 0
     var body: some View {
         Group {
             if let image { Image(nsImage: image).resizable() }
@@ -274,8 +275,15 @@ struct TrackArtwork: View {
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: 5))
-        .saturation(1 - 0.72 * preview).opacity(1 - 0.28 * preview)
-        .overlay { RoundedRectangle(cornerRadius: 5).strokeBorder(.white.opacity(0.28 * preview), lineWidth: 0.5) }
+        .overlay {
+            if highlight > 0 {
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.2)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    .shadow(color: .white.opacity(0.55), radius: 1.5)
+                    .opacity(highlight)
+            }
+        }
     }
 }
 
