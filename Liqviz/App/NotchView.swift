@@ -282,12 +282,14 @@ struct TrackArtwork: View {
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .overlay {
             if highlight > 0 {
-                RoundedRectangle(cornerRadius: 5)
-                    .stroke(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.2)],
-                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                    .shadow(color: .white.opacity(0.70), radius: 2.5)
-                    .shadow(color: .black.opacity(0.30), radius: 2, y: 1)
+                RoundedRectangle(cornerRadius: 7)
+                    .stroke(LinearGradient(colors: [.white, .white.opacity(0.45)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.25)
+                    .padding(-2)
+                    .shadow(color: .white.opacity(0.85), radius: 3)
+                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
                     .opacity(highlight)
+                    .allowsHitTesting(false)
             }
         }
     }
