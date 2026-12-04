@@ -287,14 +287,20 @@ struct TrackArtwork: View {
                     let turn = tick.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 5) / 5
                     let angle = Angle.degrees(reduceMotion ? -135 : 360 * turn)
                     let x = cos(angle.radians), y = sin(angle.radians)
-                    RoundedRectangle(cornerRadius: 5)
-                        .strokeBorder(AngularGradient(stops: [
-                            .init(color: .white, location: 0),
-                            .init(color: .clear, location: 0.18),
-                            .init(color: .clear, location: 0.82),
-                            .init(color: .white, location: 1)
-                        ], center: .center, angle: angle), lineWidth: 0.8)
-                        .shadow(color: .white.opacity(0.65), radius: 1.5, x: x, y: y)
+                    let rim = RoundedRectangle(cornerRadius: 5)
+                    let light = AngularGradient(stops: [
+                        .init(color: .white, location: 0),
+                        .init(color: .clear, location: 0.18),
+                        .init(color: .clear, location: 0.82),
+                        .init(color: .white, location: 1)
+                    ], center: .center, angle: angle)
+                    ZStack {
+                        rim.stroke(light, lineWidth: 2.5)
+                            .blur(radius: 1.8)
+                            .opacity(0.8)
+                            .offset(x: 1.6 * x, y: 1.6 * y)
+                        rim.strokeBorder(light, lineWidth: 0.8)
+                    }
                 }
                 .opacity(highlight)
                 .allowsHitTesting(false)
