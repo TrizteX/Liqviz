@@ -55,6 +55,7 @@ struct GlassView: View {
                                 if let tint {
                                     UnevenRoundedRectangle(bottomLeadingRadius: 17, bottomTrailingRadius: 17)
                                         .fill(tint)
+                                        .blendMode(.screen)
                                 }
                             }
                             .offset(x: geo.centerOffset)
@@ -63,15 +64,19 @@ struct GlassView: View {
                     }
                     Group {
                         if let image {
-                            Image(decorative: image, scale: 1).resizable()
+                            let backdropImage = Image(decorative: image, scale: 1).resizable()
+                            if let tint {
+                                backdropImage
+                                    .overlay { tint.blendMode(.color) }
+                                    .compositingGroup()
+                            } else {
+                                backdropImage
+                            }
                         } else {
                             Color(white: 0.22)
                         }
                     }
                     .frame(width: renderWidth, height: glassBand)
-                    .overlay {
-                        if image != nil, let tint { tint }
-                    }
                     .layerEffect(ShaderLibrary.default.laneRim(
                         // Black exactly over the real notch, 1 pt wider each side so both lit seams land on real
                         // pixels (the cut-out has none).
