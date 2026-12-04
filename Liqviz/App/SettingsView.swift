@@ -70,12 +70,13 @@ struct SettingsView: View {
                 Slider(value: $t.glassFrost, in: 0...1, step: 0.05) {
                     Text("Frost amount")
                 } minimumValueLabel: {
-                    Text("Clear")
+                    Text("Liquid Glass")
                 } maximumValueLabel: {
                     Text("Frosted")
                 }
                 .accessibilityIdentifier("glass-frost")
                 .accessibilityValue(t.glassFrost.formatted(.percent.precision(.fractionLength(0))))
+                .help("Liquid Glass bends the backdrop around the notch. Allow Screen Recording for refraction.")
                 Toggle("Tint glass with wave colors", isOn: $t.tintGlassWithWaves)
                     .help("Blend the active wave colors into the frosted background.")
                 Toggle("Soften waves with glass", isOn: $t.frostWaves)

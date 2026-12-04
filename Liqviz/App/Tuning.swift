@@ -10,6 +10,7 @@ enum DisappearStyle: String, CaseIterable {
 /// The visualizer's look, edited in Settings and saved in UserDefaults (keys "t.*").
 final class Tuning: ObservableObject {
     static let shared = Tuning()
+    static let defaultGlassFrost = 0.0
     /// Defaults: the look saved on 2026-12-02 (revision d). Every setting is per flow: drums, bass, melody, voice.
     static let defaultColors: [[Double]] = [[0.019, 0, 1, 1], [1, 0.64, 0, 1], [0.142, 1, 0, 1], [1, 0, 0.033, 1]]
     static let defaults: [String: [Double]] = [
@@ -20,7 +21,7 @@ final class Tuning: ObservableObject {
         ["colors": defaultColors, "scheme": 0, "baseHue": 30.0, "awayAfter": 15.0, "meltTime": 1.35, "meltOutward": false,
          "animateLyrics": true, "rightSlot": RightSlotContent.playbackModes.rawValue,
          "handoffStyle": HandoffStyle.throughNotch.rawValue, "lyricDelay": 0.0,
-         "disappearStyle": DisappearStyle.meltAway.rawValue, "glassFrost": 1.0,
+         "disappearStyle": DisappearStyle.meltAway.rawValue, "glassFrost": defaultGlassFrost,
          "tintGlassWithWaves": true, "frostWaves": false]) { a, _ in a }
     private let ud = UserDefaults.standard
     @Published var damping: [Double] { didSet { save("damping", damping) } }
@@ -46,7 +47,7 @@ final class Tuning: ObservableObject {
     @Published var glassFrost = Tuning.frostAmount(
         UserDefaults.standard.object(forKey: "t.glassFrost"),
         previousFinish: UserDefaults.standard.string(forKey: "t.glassFinish")
-    ) ?? 1 {
+    ) ?? Tuning.defaultGlassFrost {
         didSet { ud.set(glassFrost, forKey: "t.glassFrost") }
     }
     @Published var tintGlassWithWaves = UserDefaults.standard.object(forKey: "t.tintGlassWithWaves") as? Bool ?? true {

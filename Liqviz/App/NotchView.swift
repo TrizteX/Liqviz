@@ -13,8 +13,7 @@ struct NotchView: View {
     private var gone: Bool { player.away && !player.hovering }
 }
 
-/// The original shader refracts captured desktop pixels. A low tint leaves the window directly
-/// see-through when capture is unavailable.
+/// The original shader refracts captured desktop pixels. System glass fills in when capture is unavailable.
 struct GlassView: View {
     @EnvironmentObject var player: Player
     @ObservedObject private var tuning = Tuning.shared
@@ -49,16 +48,16 @@ struct GlassView: View {
                 let rgba = blendWaveColors && player.playing && StemFeed.shared.live ? StemFeed.glassTint(st) : .zero
                 let tint = rgba.w > 0 ? Color(red: Double(rgba.x), green: Double(rgba.y), blue: Double(rgba.z), opacity: Double(rgba.w)) : nil
                 ZStack(alignment: .top) {
-                    if image == nil && frost > 0 {
+                    if image == nil {
                         FrostedBackdrop(size: frostSize)
                             .frame(width: frostSize.width, height: frostSize.height)
                             .overlay {
                                 if let tint {
-                                    UnevenRoundedRectangle(bottomLeadingRadius: 17, bottomTrailingRadius: 17).fill(tint)
+                                    UnevenRoundedRectangle(bottomLeadingRadius: 17, bottomTrailingRadius: 17)
+                                        .fill(tint).opacity(frost)
                                 }
                             }
                             .offset(x: geo.centerOffset)
-                            .opacity(frost)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }

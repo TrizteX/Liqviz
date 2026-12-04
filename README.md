@@ -59,8 +59,9 @@ strand that moves only with its own part. When the music stops, the glass melts 
 - The voice strand also makes the current lyric line glow and swell slightly as the singer pushes.
 
 **Glass**
-- **Settings → Glass → Frost amount** adjusts the backdrop from **Clear** to **Frosted**. The default is fully
-  frosted. With Screen Recording allowed, the glass rim also refracts the backdrop.
+- **Settings → Glass → Frost amount** adjusts the backdrop from the original **Liquid Glass** to **Frosted**.
+  The default bends the backdrop around the notch rim. Refraction uses Screen Recording permission. Liqviz
+  uses system glass when a captured backdrop is unavailable.
 - **Tint glass with wave colors** blends the active colors into the frosted background in **Stem waves** and
   **Stem strands**. It is on by default. **Soften waves with glass** separately makes their glow follow the frost amount.
 - Its lower edge follows the outermost strand, so the glass itself moves with the music.
