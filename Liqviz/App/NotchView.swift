@@ -418,13 +418,15 @@ struct RollingLyrics: View {
                         let w = i < player.lineWidths.count ? player.lineWidths[i] : 0
                         let fontScale = max(0.85, min(1, textWidth / max(w, 1)))
                         let rowScale = row == 0 ? 1 + 0.05 * v : 0.8
+                        let lineWidth = w * fontScale * rowScale
+                        let halfOverflow = max(0, (lineWidth - textWidth) / 2)
                         let end = i + 1 < lines.count ? lines[i + 1].time : lines[i].time + 4
-                        let dx = LyricMarquee.offset(width: w * fontScale * rowScale, available: textWidth,
+                        let dx = LyricMarquee.offset(width: lineWidth, available: textWidth,
                                                     elapsed: pos - lines[i].time, duration: end - lines[i].time, current: row == 0)
-                        // Fade departing letters while keeping the rest of a moving line readable through its last word.
-                        let scrolled = max(0, (w * fontScale * rowScale - textWidth) / 2 - dx)
+                        let scrolled = max(0, halfOverflow - dx)
                         let leftFade = min(1, scrolled / max(1, textWidth * 0.12))
-                        let rightEdge: Color = row == 0 && scrolled > 0 ? .black : .clear
+                        // Keep the trailing fade until the current line reaches its final words.
+                        let rightEdge: Color = row == 0 && halfOverflow > 0 && dx <= -halfOverflow ? .black : .clear
                         Text(lines[i].text)
                             .font(.system(size: LyricMarquee.fontSize * fontScale, weight: .semibold))
                             .foregroundStyle(.white)
