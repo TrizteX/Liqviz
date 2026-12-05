@@ -20,46 +20,6 @@ extension TimelineSchedule where Self == AnimationTimelineSchedule {
     static var drawClock: AnimationTimelineSchedule { .animation(minimumInterval: 1.0 / 60, paused: DrawClock.paused) }
 }
 
-/// The notch window: centred at the top of the screen. Only its top band (`glassBand`) holds the glass, the
-/// strands and their glow; only that band is shaded.
-let windowSize = CGSize(width: 720, height: 300)
-let glassBand: CGFloat = 130
-
-struct NotchGeometry {
-    let notchWidth: CGFloat
-    let notchHeight: CGFloat
-    /// Notch centre minus screen centre (pt); on some Macs the notch sits half a point off centre.
-    var centerOffset: CGFloat = 0
-
-    var artworkSize: CGFloat { notchHeight - 10 }
-    var glassWidth: CGFloat { notchWidth + 102 }
-    var renderWidth: CGFloat { min(windowSize.width, glassWidth + 64 + 2 * abs(centerOffset)) }
-    var slotCenter: CGFloat { (notchWidth + glassWidth) / 4 }
-
-    /// Centres artwork between the hardware notch and the outer glass edge.
-    func artworkFrame(in screen: CGRect) -> CGRect {
-        CGRect(x: screen.midX + centerOffset - slotCenter - artworkSize / 2,
-               y: screen.maxY - (notchHeight + artworkSize) / 2,
-               width: artworkSize, height: artworkSize)
-    }
-
-    func rightSlotFrame(in screen: CGRect) -> CGRect {
-        CGRect(x: screen.midX + centerOffset + slotCenter - artworkSize / 2,
-               y: screen.maxY - (notchHeight + artworkSize) / 2,
-               width: artworkSize, height: artworkSize)
-    }
-
-    /// The built-in display's notch; a 200 × 32 pt stand-in on a screen without one.
-    static func current() -> NotchGeometry {
-        let s = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main!
-        guard let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea else {
-            return NotchGeometry(notchWidth: 200, notchHeight: max(s.safeAreaInsets.top, 32))
-        }
-        return NotchGeometry(notchWidth: r.minX - l.maxX, notchHeight: max(s.safeAreaInsets.top, 32),
-                             centerOffset: (l.maxX + r.minX) / 2 - s.frame.midX)
-    }
-}
-
 /// The three visualizers. The raw values are the stored choice (UserDefaults "visualizer"): numbers from the
 /// early experiments, kept so existing installs keep their choice.
 enum Visualizer: Int, CaseIterable {

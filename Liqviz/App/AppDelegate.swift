@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var panel: NSPanel!
     var settingsWindow: NSPanel?
     var statusItem: NSStatusItem?
+    private var geometry: NotchGeometry?
 
     /// Menu bar icon: visualizer choice, settings, quit.
     func makeStatusItem() {
@@ -89,10 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         StemFeed.shared.start()
         player.start()
         if !UserDefaults.standard.bool(forKey: "welcomed") { showWelcome() }
-        let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main!
-        let f = screen.frame
-        panel = NSPanel(contentRect: NSRect(x: f.midX - windowSize.width / 2, y: f.maxY - windowSize.height,
-                                            width: windowSize.width, height: windowSize.height),
+        panel = NSPanel(contentRect: .zero,
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .mainMenu + 3
         panel.isOpaque = false
@@ -100,8 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
-        panel.contentView = FirstClickHost(rootView: NotchView().environmentObject(player))
-        panel.orderFrontRegardless()
+        updateNotchDisplay()
         // Settings window: opened only from the menu bar icon.
         let tw = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 440, height: 760),
                          styleMask: [.titled, .closable, .utilityWindow, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -114,21 +111,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         settingsWindow = tw
         tw.isReleasedWhenClosed = false
         makeStatusItem()
-        Backdrop.shared.start(window: panel)
         // Hover: the panel takes clicks only while the pointer is over the notch and glass; elsewhere clicks pass
         // through to whatever is underneath.
-        let geo = NotchGeometry.current(), w = geo.notchWidth + 102, h = geo.notchHeight + 50
-        let zone = NSRect(x: f.midX + geo.centerOffset - w / 2, y: f.maxY - h, width: w, height: h)
-        let artworkZone = geo.artworkFrame(in: f)
-        let nextArtworkZone = geo.rightSlotFrame(in: f)
         Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self else { return }
+                guard let self, let geo = self.geometry else { return }
                 let pointer = NSEvent.mouseLocation
-                let inside = zone.contains(pointer)
-                let overArtwork = inside && artworkZone.contains(pointer)
+                let inside = geo.hoverFrame.contains(pointer)
+                let overArtwork = inside && geo.artworkFrame.contains(pointer)
                 if overArtwork != self.player.hoveringArtwork { self.player.hoveringArtwork = overArtwork }
-                let overNext = inside && nextArtworkZone.contains(pointer) && Tuning.shared.rightSlot.resolved(for: self.player.nextTrack) == .upNext
+                let overNext = inside && geo.rightSlotFrame.contains(pointer) && Tuning.shared.rightSlot.resolved(for: self.player.nextTrack) == .upNext
                 if overNext != self.player.hoveringNextArtwork { self.player.hoveringNextArtwork = overNext }
                 if inside != self.player.hovering {
                     self.player.hovering = inside
@@ -136,6 +128,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 }
             }
         }
+    }
+
+    func applicationDidChangeScreenParameters(_ notification: Notification) {
+        updateNotchDisplay()
+    }
+
+    private func updateNotchDisplay() {
+        guard let panel else { return }
+        let displays = NSScreen.screens.map { screen in
+            (screen, NotchGeometry(displayFrame: screen.frame, topInset: screen.safeAreaInsets.top,
+                                   leftArea: screen.auxiliaryTopLeftArea, rightArea: screen.auxiliaryTopRightArea))
+        }
+        guard let (screen, geo) = displays.first(where: { $0.1.hasHardwareNotch }) ?? displays.first else {
+            geometry = nil
+            panel.orderOut(nil)
+            Backdrop.shared.configure(nil)
+            return
+        }
+        if geometry != geo {
+            geometry = geo
+            panel.setFrame(geo.windowFrame, display: true)
+            panel.contentView = FirstClickHost(rootView: NotchView(geo: geo).environmentObject(player))
+        }
+        if !panel.isVisible { panel.orderFrontRegardless() }
+        let displayID = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
+        Backdrop.shared.configure(displayID.map {
+            Backdrop.Region(displayID: $0, rect: geo.captureRect, scale: screen.backingScaleFactor)
+        })
     }
 }
 
