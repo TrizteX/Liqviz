@@ -2,9 +2,17 @@ import Foundation
 import CoreFoundation
 
 enum RightSlotContent: String, CaseIterable {
-    case playbackModes, upNext
-    var label: String { self == .playbackModes ? "Shuffle / repeat" : "Up next" }
-    func resolved(for track: UpcomingTrack?) -> Self { self == .upNext && track != nil ? .upNext : .playbackModes }
+    case playbackModes, upNext, nothing
+
+    var label: String {
+        switch self {
+        case .playbackModes: "Shuffle / repeat"
+        case .upNext: "Up next"
+        case .nothing: "Nothing"
+        }
+    }
+
+    func resolved(for track: UpcomingTrack?) -> Self { self == .upNext && track == nil ? .playbackModes : self }
 }
 
 enum HandoffStyle: String, CaseIterable {

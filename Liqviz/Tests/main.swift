@@ -266,6 +266,8 @@ expect("blank upcoming titles are rejected", UpNextSnapshot(snapshot: malformedN
 expect("selected preview falls back when no next song is exposed", RightSlotContent.upNext.resolved(for: nil), .playbackModes)
 expect("selected preview returns when a real next song appears", RightSlotContent.upNext.resolved(for: upcoming), .upNext)
 expect("explicit controls choice stays controls even with a queue", RightSlotContent.playbackModes.resolved(for: upcoming), .playbackModes)
+expect("Nothing keeps the right side empty without a queue", RightSlotContent.nothing.resolved(for: nil), .nothing)
+expect("Nothing keeps the right side empty with a queue", RightSlotContent.nothing.resolved(for: upcoming), .nothing)
 expect("known next song is promoted", TrackHandoff.promotes(upcoming, source: "com.apple.Music", previousID: "current", currentID: "next"), true)
 expect("same-track metadata refresh does not animate", TrackHandoff.promotes(upcoming, source: "com.apple.Music", previousID: "next", currentID: "next"), false)
 expect("a skipped-to unrelated song does not fake a promotion", TrackHandoff.promotes(upcoming, source: "com.apple.Music", previousID: "current", currentID: "elsewhere"), false)

@@ -36,7 +36,7 @@ final class Tuning: ObservableObject {
          "animateLyrics": true, "rightSlot": RightSlotContent.playbackModes.rawValue,
          "handoffStyle": HandoffStyle.throughNotch.rawValue, "lyricDelay": 0.0,
          "disappearStyle": DisappearStyle.meltAway.rawValue, "glassFrost": GlassMode.liquidGlass.rawValue,
-         "tintGlassWithWaves": true, "frostWaves": false]) { a, _ in a }
+         "tintGlassWithWaves": false, "frostWaves": false, "artworkRimGlow": true]) { a, _ in a }
     private let ud = UserDefaults.standard
     @Published var damping: [Double] { didSet { save("damping", damping) } }
     @Published var spread: [Double] { didSet { save("spread", spread) } }
@@ -64,7 +64,7 @@ final class Tuning: ObservableObject {
     ) ?? .liquidGlass {
         didSet { ud.set(glassMode.rawValue, forKey: "t.glassFrost") }
     }
-    @Published var tintGlassWithWaves = UserDefaults.standard.object(forKey: "t.tintGlassWithWaves") as? Bool ?? true {
+    @Published var tintGlassWithWaves = UserDefaults.standard.bool(forKey: "t.tintGlassWithWaves") {
         didSet { ud.set(tintGlassWithWaves, forKey: "t.tintGlassWithWaves") }
     }
     @Published var frostWaves = UserDefaults.standard.bool(forKey: "t.frostWaves") {
@@ -72,6 +72,9 @@ final class Tuning: ObservableObject {
     }
     @Published var rightSlot = RightSlotContent(rawValue: UserDefaults.standard.string(forKey: "t.rightSlot") ?? "") ?? .playbackModes {
         didSet { ud.set(rightSlot.rawValue, forKey: "t.rightSlot") }
+    }
+    @Published var artworkRimGlow = UserDefaults.standard.object(forKey: "t.artworkRimGlow") as? Bool ?? true {
+        didSet { ud.set(artworkRimGlow, forKey: "t.artworkRimGlow") }
     }
     @Published var handoffStyle = HandoffStyle(rawValue: UserDefaults.standard.string(forKey: "t.handoffStyle") ?? "") ?? .throughNotch {
         didSet { ud.set(handoffStyle.rawValue, forKey: "t.handoffStyle") }
@@ -123,7 +126,7 @@ final class Tuning: ObservableObject {
          "awayAfter": awayAfter, "meltTime": meltTime, "meltOutward": meltOutward, "animateLyrics": animateLyrics,
          "rightSlot": rightSlot.rawValue, "handoffStyle": handoffStyle.rawValue, "lyricDelay": lyricDelay,
          "disappearStyle": disappearStyle.rawValue, "glassFrost": glassMode.rawValue,
-         "tintGlassWithWaves": tintGlassWithWaves, "frostWaves": frostWaves]
+         "tintGlassWithWaves": tintGlassWithWaves, "frostWaves": frostWaves, "artworkRimGlow": artworkRimGlow]
     }
 
     /// Stores the current settings under `name`, replacing a look of the same name.
@@ -161,6 +164,7 @@ final class Tuning: ObservableObject {
         glassMode = GlassMode.restore(l["glassFrost"], previousFinish: l["glassFinish"] as? String) ?? glassMode
         tintGlassWithWaves = l["tintGlassWithWaves"] as? Bool ?? tintGlassWithWaves
         frostWaves = l["frostWaves"] as? Bool ?? frostWaves
+        artworkRimGlow = l["artworkRimGlow"] as? Bool ?? artworkRimGlow
         animateLyrics = l["animateLyrics"] as? Bool ?? animateLyrics
         if let raw = l["rightSlot"] as? String, let content = RightSlotContent(rawValue: raw) { rightSlot = content }
         if let raw = l["handoffStyle"] as? String, let style = HandoffStyle(rawValue: raw) { handoffStyle = style }

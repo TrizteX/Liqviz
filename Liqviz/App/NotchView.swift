@@ -37,7 +37,7 @@ struct GlassView: View {
         let frostSize = CGSize(width: W - 2, height: bh + H - 1)
         let candidate = tuning.rightSlot == .upNext && !reduceMotion ? player.handoff : nil
         ZStack(alignment: .top) {
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: candidate == nil && (DrawClock.paused || calm))) { tl in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: candidate == nil && DrawClock.paused)) { tl in
                 let progress = candidate?.progress(at: tl.date)
                 let position = progress.flatMap { candidate?.direction.position(at: $0) }
                 let reversing = candidate?.direction == .backward
@@ -85,8 +85,8 @@ struct GlassView: View {
                         .float4(audio.x, audio.y, audio.z, audio.w),
                         .floatArray(calm ? [Float](repeating: 0, count: 96) : StemFeed.outline(st)),
                         .color(player.palette[0]),
-                        .floatArray(calm ? [0] : st)), maxSampleOffset: CGSize(width: 32, height: 32))
-                    .opacity(image == nil ? 0.18 : 1)
+                        .floatArray(calm ? [0] : st),
+                        .float(image == nil ? 0.18 : 1)), maxSampleOffset: CGSize(width: 32, height: 32))
                     UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
                         .fill(.black).frame(width: geo.notchWidth + 2, height: bh)
                         .offset(x: geo.centerOffset).allowsHitTesting(false)
@@ -118,7 +118,7 @@ struct GlassView: View {
                         let through = tuning.handoffStyle == .throughNotch
                         let x = windowSize.width / 2 + geo.centerOffset + geo.slotCenter * (2 * position - 1)
                         TrackArtwork(image: player.handoffArtwork, side: geo.artworkSize,
-                                     highlight: player.playing ? 1 - position : 0)
+                                     highlight: tuning.artworkRimGlow && player.playing ? 1 - position : 0)
                             .position(x: x,
                                       y: bh / 2 + (through ? 0 : sin(.pi * progress) * (bh / 2 + geo.artworkSize / 2 + 6)))
                             .mask(alignment: .top) {
@@ -229,7 +229,7 @@ struct ClosedBody: View {
         let shoulder = geo.glassWidth / 2 - geo.notchWidth / 2
         HStack(spacing: 0) {
             ZStack {
-                TrackArtwork(image: player.art, side: geo.artworkSize, highlight: player.playing ? 1 : 0)
+                TrackArtwork(image: player.art, side: geo.artworkSize, highlight: tuning.artworkRimGlow && player.playing ? 1 : 0)
                     .opacity(player.title.isEmpty ? 0 : handoffProgress.map { reversing ? min(1, $0 * 3) : 0 } ?? 1)
                 if !reversing { departingArtwork }
             }
@@ -240,17 +240,22 @@ struct ClosedBody: View {
             Color.clear.frame(width: geo.notchWidth).allowsHitTesting(false)
             ZStack {
                 Group {
-                    if tuning.rightSlot.resolved(for: player.nextTrack) == .upNext, let track = player.nextTrack {
-                        TrackArtwork(image: player.nextArtwork, side: geo.artworkSize)
-                            .overlay(alignment: .bottomTrailing) {
-                                if track.repeating {
-                                    Image(systemName: "repeat.1").font(.system(size: 8, weight: .semibold))
-                                        .foregroundStyle(.white).shadow(color: .black, radius: 2)
+                    switch tuning.rightSlot.resolved(for: player.nextTrack) {
+                    case .nothing:
+                        EmptyView()
+                    case .upNext:
+                        if let track = player.nextTrack {
+                            TrackArtwork(image: player.nextArtwork, side: geo.artworkSize)
+                                .overlay(alignment: .bottomTrailing) {
+                                    if track.repeating {
+                                        Image(systemName: "repeat.1").font(.system(size: 8, weight: .semibold))
+                                            .foregroundStyle(.white).shadow(color: .black, radius: 2)
+                                    }
                                 }
-                            }
-                            .accessibilityLabel("\(track.repeating ? "Repeating" : "Up next"): \(track.title), \(track.artist)")
-                            .accessibilityIdentifier("up-next-artwork")
-                    } else {
+                                .accessibilityLabel("\(track.repeating ? "Repeating" : "Up next"): \(track.title), \(track.artist)")
+                                .accessibilityIdentifier("up-next-artwork")
+                        }
+                    case .playbackModes:
                         PlaybackModeControls(side: geo.artworkSize)
                     }
                 }
