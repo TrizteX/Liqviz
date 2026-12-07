@@ -53,6 +53,7 @@ struct SettingsView: View {
                 Picker("Right side", selection: $t.rightSlot) {
                     ForEach(RightSlotContent.allCases, id: \.self) { Text($0.label).tag($0) }
                 }.accessibilityIdentifier("right-slot-content")
+                Toggle("Artwork rim glow", isOn: $t.artworkRimGlow)
                 Picker("Song transition", selection: $t.handoffStyle) {
                     ForEach(HandoffStyle.allCases, id: \.self) { Text($0.label).tag($0) }
                 }.disabled(t.rightSlot != .upNext)

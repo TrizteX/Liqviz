@@ -63,17 +63,17 @@ strand that moves only with its own part. When the music stops, the glass melts 
   the backdrop around the notch rim. Refraction uses Screen Recording permission. Liqviz uses system glass
   when a captured backdrop is unavailable.
 - **Tint glass with wave colors** blends the active colors into either background in **Stem waves** and
-  **Stem strands**. It is on by default. **Soften waves with glass** separately softens their glow in Frosted mode.
+  **Stem strands**. It is off by default. **Soften waves with glass** separately softens their glow in Frosted mode.
 - Its lower edge follows the outermost strand, so the glass itself moves with the music.
 - **Disappear:** after 15 s with nothing playing, the glass hides. Choose **Melt away** for the original
   downward animation or **Into notch** to have the glass narrow and tuck upward in one motion. It follows
   the same path in reverse when music plays or you point at the notch.
 
 **Controls**
-- **Settings → Notch → Right side** switches between **Shuffle / repeat** and **Up next**. Up next shows the
-  queued song's artwork in full color at the same size as the current cover. The playing cover has a moving
-  glass rim, which stays still with Reduce Motion enabled. Hover either cover to see the title and artist in
-  place of the lyrics. Long labels scroll in place. Players with no upcoming-song queue (including
+- **Settings → Notch → Right side** offers **Shuffle / repeat**, **Up next**, and **Nothing**. Up next shows the
+  queued song's artwork in full color at the same size as the current cover. The playing cover's moving glass rim
+  stays still with Reduce Motion enabled and can be turned off with **Artwork rim glow**. Hover either cover
+  to see the title and artist in place of the lyrics. Long labels scroll in place. Players with no upcoming-song queue (including
   typical Safari/Chrome playback), or an empty queue, automatically show the shuffle/repeat control instead.
   The Up next choice stays saved and returns automatically when queue data is available again.
 - **Settings → Notch → Song transition** chooses **Through notch** or **Below notch**. When the previewed song
