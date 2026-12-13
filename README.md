@@ -112,6 +112,7 @@ strand that moves only with its own part. When the music stops, the glass melts 
 
 ## Requirements
 - A Mac with Apple Silicon (M1 or later) and a notch.
+  Liqviz measures the notch on the connected display and updates its layout when the display configuration changes.
 - macOS 26 (Tahoe) or later.
 - Spotify or Apple Music (desktop apps), or a music site in Firefox, Safari or Google Chrome.
 

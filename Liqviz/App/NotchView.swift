@@ -5,9 +5,10 @@ import SwiftUI
 /// Root view. The selected idle animation hides the glass until playback or hover returns.
 struct NotchView: View {
     @EnvironmentObject var player: Player
-    let geo = NotchGeometry.current()
+    let geo: NotchGeometry
     var body: some View {
         GlassView(geo: geo, visualizer: player.visualizer, gone: gone)
+            .offset(x: geo.contentCenterOffset)
     }
 
     private var gone: Bool { player.away && !player.hovering }
@@ -58,7 +59,6 @@ struct GlassView: View {
                                         .blendMode(.screen)
                                 }
                             }
-                            .offset(x: geo.centerOffset)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
@@ -76,21 +76,21 @@ struct GlassView: View {
                             Color(white: 0.22)
                         }
                     }
-                    .frame(width: renderWidth, height: glassBand)
+                    .frame(width: renderWidth, height: geo.glassBand)
                     .layerEffect(ShaderLibrary.default.laneRim(
                         // Black exactly over the real notch, 1 pt wider each side so both lit seams land on real
                         // pixels (the cut-out has none).
-                        .float4(Float(renderWidth / 2 + geo.centerOffset), Float(geo.notchWidth + 2), Float(bh), 10),
+                        .float4(Float(renderWidth / 2), Float(geo.notchRimWidth), Float(bh), Float(geo.notchRadius)),
                         .float4(Float(W), Float(H), 18, Float(arm)),
                         .float4(audio.x, audio.y, audio.z, audio.w),
                         .floatArray(calm ? [Float](repeating: 0, count: 96) : StemFeed.outline(st)),
                         .color(player.palette[0]),
                         .floatArray(calm ? [0] : st),
                         .float(image == nil ? 0.18 : 1)), maxSampleOffset: CGSize(width: 32, height: 32))
-                    UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
-                        .fill(.black).frame(width: geo.notchWidth + 2, height: bh)
-                        .offset(x: geo.centerOffset).allowsHitTesting(false)
-                    ClosedBody(geo: geo, handoffProgress: progress, reversing: reversing).offset(x: geo.centerOffset)
+                    UnevenRoundedRectangle(bottomLeadingRadius: geo.notchRadius, bottomTrailingRadius: geo.notchRadius)
+                        .fill(.black).frame(width: geo.notchRimWidth, height: bh)
+                        .allowsHitTesting(false)
+                    ClosedBody(geo: geo, handoffProgress: progress, reversing: reversing)
                     Group {
                         if player.hoveringArtwork {
                             HoverTrackLabel(title: player.title.isEmpty ? "Nothing playing" : player.title,
@@ -112,19 +112,19 @@ struct GlassView: View {
                     .shadow(color: .black.opacity(0.85), radius: 6)
                     .shadow(color: .black.opacity(0.6), radius: 2)
                     .frame(width: W, height: H)
-                    .offset(x: geo.centerOffset, y: bh - 2)
+                    .offset(y: bh - 2)
                     .opacity(tuning.handoffStyle == .belowNotch ? (progress.map { abs(2 * $0 - 1) } ?? 1) : 1)
                     if let progress, let position {
                         let through = tuning.handoffStyle == .throughNotch
-                        let x = windowSize.width / 2 + geo.centerOffset + geo.slotCenter * (2 * position - 1)
+                        let x = geo.windowSize.width / 2 + geo.slotCenter * (2 * position - 1)
                         TrackArtwork(image: player.handoffArtwork, side: geo.artworkSize,
                                      highlight: tuning.artworkRimGlow && player.playing ? 1 - position : 0)
                             .position(x: x,
                                       y: bh / 2 + (through ? 0 : sin(.pi * progress) * (bh / 2 + geo.artworkSize / 2 + 6)))
                             .mask(alignment: .top) {
                                 if through {
-                                    GlassBandShape(notchWidth: geo.notchWidth + 2, notchHeight: bh,
-                                                   centerOffset: geo.centerOffset).fill(style: FillStyle(eoFill: true))
+                                    GlassBandShape(notchWidth: geo.notchRimWidth, notchHeight: bh,
+                                                   notchRadius: geo.notchRadius).fill(style: FillStyle(eoFill: true))
                                 } else { Rectangle() }
                             }
                             .allowsHitTesting(false).accessibilityHidden(true)
@@ -136,11 +136,11 @@ struct GlassView: View {
                         }
                     }
                 }
-                .frame(width: windowSize.width, height: windowSize.height, alignment: .top)
+                .frame(width: geo.windowSize.width, height: geo.windowSize.height, alignment: .top)
             }
             .modifier(Disappear(progress: gone ? 1 : 0, geo: geo, style: tuning.disappearStyle, outward: tuning.meltOutward))
         }
-        .frame(width: windowSize.width, height: windowSize.height, alignment: .top)
+        .frame(width: geo.windowSize.width, height: geo.windowSize.height, alignment: .top)
         .animation(disappearAnimation, value: gone)
         .onChange(of: frost, initial: true) { _, amount in backdrop.setFrost(amount) }
     }
@@ -156,12 +156,12 @@ struct GlassView: View {
 private struct GlassBandShape: Shape {
     let notchWidth: CGFloat
     let notchHeight: CGFloat
-    var centerOffset: CGFloat = 0
+    let notchRadius: CGFloat
 
     func path(in rect: CGRect) -> Path {
         var path = UnevenRoundedRectangle(bottomLeadingRadius: 18, bottomTrailingRadius: 18).path(in: rect)
-        path.addPath(UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
-            .path(in: CGRect(x: rect.midX + centerOffset - notchWidth / 2, y: rect.minY,
+        path.addPath(UnevenRoundedRectangle(bottomLeadingRadius: notchRadius, bottomTrailingRadius: notchRadius)
+            .path(in: CGRect(x: rect.midX - notchWidth / 2, y: rect.minY,
                              width: notchWidth, height: notchHeight)))
         return path
     }
@@ -226,7 +226,7 @@ struct ClosedBody: View {
     var handoffProgress: Double? = nil
     var reversing = false
     var body: some View {
-        let shoulder = geo.glassWidth / 2 - geo.notchWidth / 2
+        let shoulder = geo.shoulderWidth
         HStack(spacing: 0) {
             ZStack {
                 TrackArtwork(image: player.art, side: geo.artworkSize, highlight: tuning.artworkRimGlow && player.playing ? 1 : 0)
@@ -391,22 +391,21 @@ struct Disappear: ViewModifier, Animatable {
         let opacity = 1 - fade * fade * (3 - 2 * fade)
         if style == .intoNotch {
             let pull = min(1, max(0, progress))
-            let targetWidth = (geo.notchWidth - 4) / geo.glassWidth
-            let anchor = UnitPoint(x: 0.5 + geo.centerOffset / windowSize.width, y: 0)
+            let targetWidth = max(1, geo.notchWidth - 4) / geo.glassWidth
             content
-                .scaleEffect(x: 1 - (1 - targetWidth) * pull, y: 1 - 0.87 * pull, anchor: anchor)
+                .scaleEffect(x: 1 - (1 - targetWidth) * pull, y: 1 - 0.87 * pull, anchor: .top)
                 .offset(y: -geo.notchHeight * 0.18 * pull)
                 .blur(radius: pull * 5)
                 .overlay(alignment: .top) {
-                    UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10)
-                        .fill(.black).frame(width: geo.notchWidth + 2, height: geo.notchHeight)
-                        .offset(x: geo.centerOffset).allowsHitTesting(false)
+                    UnevenRoundedRectangle(bottomLeadingRadius: geo.notchRadius, bottomTrailingRadius: geo.notchRadius)
+                        .fill(.black).frame(width: geo.notchRimWidth, height: geo.notchHeight)
+                        .allowsHitTesting(false)
                 }
                 .opacity(opacity)
         } else {
             content
                 .distortionEffect(ShaderLibrary.default.melt(
-                    .float4(Float(windowSize.width / 2 + geo.centerOffset), Float(geo.notchHeight), Float(geo.glassWidth), outward ? 1 : 0),
+                    .float4(Float(geo.windowSize.width / 2), Float(geo.notchHeight), Float(geo.glassWidth), outward ? 1 : 0),
                     .float(Float(progress))), maxSampleOffset: CGSize(width: 260, height: 60), isEnabled: abs(progress) > 0.001)
                 .blur(radius: max(0, progress) * 5)
                 .opacity(opacity)

@@ -1,5 +1,8 @@
 // Plain-Swift tests for Liqviz's pure logic (no XCTest needed). Run with scripts/test.sh.
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 var failures = 0
 func expect<T: Equatable>(_ name: String, _ got: T, _ want: T, line: Int = #line) {
@@ -375,6 +378,57 @@ expect("a hung adapter returns no snapshot", AdapterProcess.run(arguments: ["-e"
 expect("a hung adapter returns promptly", Date().timeIntervalSince(adapterStart) < 1, true)
 let adapterPayload = AdapterProcess.run(arguments: ["-e", "print 'x' x 262144"])
 expect("the next adapter call recovers and carries artwork-sized output", adapterPayload?.count, 262144)
+
+// MARK: - Notch geometry
+
+func measuredNotch(_ display: CGRect, leftEdge: CGFloat, width: CGFloat, height: CGFloat) -> NotchGeometry {
+    let rightEdge = leftEdge + width
+    return NotchGeometry(displayFrame: display, topInset: height,
+                         leftArea: CGRect(x: display.minX, y: display.maxY - height,
+                                          width: leftEdge - display.minX, height: height),
+                         rightArea: CGRect(x: rightEdge, y: display.maxY - height,
+                                           width: display.maxX - rightEdge, height: height))
+}
+
+let laptopDisplay = CGRect(x: 0, y: 0, width: 1470, height: 956)
+let laptop = measuredNotch(laptopDisplay, leftEdge: 646, width: 179, height: 32)
+let compact = measuredNotch(laptopDisplay, leftEdge: 660, width: 150, height: 24)
+let offsetDisplay = CGRect(x: -1280, y: 360, width: 1280, height: 800)
+let tall = measuredNotch(offsetDisplay, leftEdge: -744.75, width: 215, height: 48)
+let narrow = measuredNotch(CGRect(x: 0, y: 0, width: 300, height: 240), leftEdge: 27, width: 215, height: 40)
+let wide = measuredNotch(CGRect(x: 0, y: 0, width: 1800, height: 1200), leftEdge: 520, width: 760, height: 60)
+let noNotch = NotchGeometry(displayFrame: offsetDisplay, topInset: 0, leftArea: nil, rightArea: nil)
+let invalid = NotchGeometry(displayFrame: offsetDisplay, topInset: 32,
+                            leftArea: offsetDisplay, rightArea: offsetDisplay)
+
+expect("notch: actual camera width", laptop.notchWidth, 179)
+expect("notch: actual camera midpoint", laptop.centerX, 735.5)
+expect("notch: compact camera height follows macOS", compact.notchHeight, 24)
+expect("notch: wider and taller camera height follows macOS", tall.notchHeight, 48)
+expect("notch: backdrop band has room below a tall camera", tall.glassBand, 144)
+expect("notch: off-center camera stays in global coordinates", tall.centerX, -637.25)
+expect("notch: content compensates for AppKit panel rounding", tall.contentCenterOffset, 0.25)
+expect("notch: shoulders fit a narrow display", narrow.shoulderWidth, 27)
+expect("notch: window grows to fit a wide render band", wide.windowSize.width >= wide.renderWidth, true)
+expect("notch: display without a camera cutout uses the fallback", noNotch.hasHardwareNotch, false)
+expect("notch: invalid camera measurements use the fallback", invalid, noNotch)
+expect("notch: fallback stays centered", noNotch.centerX, offsetDisplay.midX)
+
+for (name, layout) in [("laptop", laptop), ("compact", compact), ("tall", tall),
+                       ("narrow", narrow), ("wide", wide), ("fallback", noNotch)] {
+    let screen = layout.displayFrame
+    let capture = layout.captureRect
+    expect("\(name) notch: panel fits the display", screen.contains(layout.windowFrame), true)
+    expect("\(name) notch: panel touches the top of the display", layout.windowFrame.maxY, screen.maxY)
+    expect("\(name) notch: panel frame uses whole points", layout.windowFrame, layout.windowFrame.integral)
+    expect("\(name) notch: panel content centered on cutout", layout.windowFrame.midX + layout.contentCenterOffset, layout.centerX)
+    expect("\(name) notch: capture fits the display", CGRect(origin: .zero, size: screen.size).contains(capture), true)
+    expect("\(name) notch: capture centered on cutout", capture.midX + screen.minX, layout.centerX)
+    expect("\(name) notch: capture matches render size", capture.size, CGSize(width: layout.renderWidth, height: layout.glassBand))
+    expect("\(name) notch: left cover fits the hover zone", layout.hoverFrame.contains(layout.artworkFrame), true)
+    expect("\(name) notch: right cover fits the hover zone", layout.hoverFrame.contains(layout.rightSlotFrame), true)
+    expect("\(name) notch: both covers have the same size", layout.artworkFrame.size, layout.rightSlotFrame.size)
+}
 
 print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

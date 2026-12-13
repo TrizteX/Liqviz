@@ -5,6 +5,12 @@ import SwiftUI
 /// Live copy of the screen behind the notch window's glass band (our own windows excluded), for the captured glass.
 /// Needs Screen Recording permission. Only changed frames are rendered and published.
 final class Backdrop: NSObject, ObservableObject, SCStreamOutput, @unchecked Sendable {
+    struct Region: Equatable {
+        let displayID: CGDirectDisplayID
+        let rect: CGRect
+        let scale: CGFloat
+    }
+
     static let shared = Backdrop()
     @Published private var frame: (frost: Double, image: CGImage)?
     var image: CGImage? { frame?.image }
@@ -13,58 +19,115 @@ final class Backdrop: NSObject, ObservableObject, SCStreamOutput, @unchecked Sen
         frame?.frost == frost ? frame?.image : nil
     }
 
-    private var stream: SCStream?
+    @MainActor private var region: Region?
+    @MainActor private var revision = 0
+    @MainActor private var installedRevision: Int?
+    @MainActor private var stream: SCStream?
+    @MainActor private var capturing = false
+    @MainActor private var idle = false
+    @MainActor private var updating = false
+
     private let queue = DispatchQueue(label: "backdrop")
     private static let imageContext = CIContext(options: [.cacheIntermediates: false])
     // Kept on the sample queue so changing Settings can re-render a paused capture.
+    private var outputStream: ObjectIdentifier?
+    private var outputRevision = 0
+    private var pointHeight: CGFloat = 1
     private var capture: CIImage?
     private var frost = GlassMode.liquidGlass.rawValue
     private var nextFrostedFrame = DispatchTime(uptimeNanoseconds: 0)
     private var pendingRender: DispatchWorkItem?
     private var lastSum: UInt64 = 0, lastLook = Date.distantPast
 
-    private weak var window: NSWindow?
     /// Screen Recording was just switched on: start the capture that failed at launch, without a relaunch.
-    @MainActor func retry() {
-        if stream == nil, let window { start(window: window) }
+    @MainActor func retry() { updateCapture() }
+
+    @MainActor func configure(_ region: Region?) {
+        guard self.region != region else { return }
+        self.region = region
+        revision += 1
+        let revision = self.revision
+        frame = nil
+        queue.async {
+            self.outputStream = nil
+            self.outputRevision = revision
+            self.pointHeight = max(1, region?.rect.height ?? 1)
+            self.capture = nil
+            self.pendingRender?.cancel()
+            self.pendingRender = nil
+            self.lastSum = 0
+            self.lastLook = .distantPast
+        }
+        updateCapture()
     }
 
-    @MainActor func start(window: NSWindow) {
-        self.window = window
-        guard stream == nil, let screen = window.screen else { return }
-        let frame = window.frame, sf = screen.frame, scale = screen.backingScaleFactor
-        let width = min(frame.width, NotchGeometry.current().renderWidth)
-        let did = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID
+    /// Keep the last frame while idle and serialize stream changes with display reconfigurations.
+    @MainActor func setIdle(_ idle: Bool) {
+        self.idle = idle
+        updateCapture()
+    }
+
+    @MainActor private func updateCapture() {
+        guard !updating else { return }
+        updating = true
         Task {
-            do {
-                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-                guard let display = content.displays.first(where: { $0.displayID == did }) else { return }
-                // Exclude our own windows by window, not app: a background (accessory) app may not match by app.
-                let mine = content.windows.filter { $0.owningApplication?.processID == getpid() }
-                let filter = SCContentFilter(display: display, excludingWindows: mine)
-                let cfg = SCStreamConfiguration()
-                cfg.sourceRect = CGRect(x: frame.midX - sf.minX - width / 2, y: sf.maxY - frame.maxY,
-                                        width: width, height: glassBand)
-                cfg.width = Int((width * scale).rounded())
-                cfg.height = Int(glassBand * scale)
-                cfg.minimumFrameInterval = CMTime(value: 1, timescale: 30)   // the menu bar behind rarely moves
-                cfg.pixelFormat = kCVPixelFormatType_32BGRA
-                cfg.showsCursor = false
-                cfg.queueDepth = 3
-                let s = SCStream(filter: filter, configuration: cfg, delegate: nil)
-                try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: self.queue)
-                try await s.startCapture()
-                self.stream = s
-            } catch {
-                NSLog("Backdrop: capture failed: \(error)")
+            defer { updating = false }
+            while true {
+                if installedRevision != revision {
+                    if capturing, let stream { try? await stream.stopCapture() }
+                    stream = nil
+                    capturing = false
+                    installedRevision = nil
+                    guard let region, !idle else { return }
+                    let targetRevision = revision
+                    do {
+                        guard let replacement = try await makeStream(for: region) else {
+                            if revision != targetRevision { continue }
+                            return
+                        }
+                        guard revision == targetRevision else { continue }
+                        stream = replacement
+                        installedRevision = targetRevision
+                        let identity = ObjectIdentifier(replacement)
+                        queue.async { self.outputStream = identity }
+                    } catch {
+                        if revision != targetRevision { continue }
+                        NSLog("Backdrop: capture failed: \(error)")
+                        return
+                    }
+                }
+                guard let stream, capturing == idle else { return }
+                let shouldCapture = !idle
+                do {
+                    if shouldCapture { try await stream.startCapture() }
+                    else { try await stream.stopCapture() }
+                    capturing = shouldCapture
+                } catch {
+                    if installedRevision != revision { continue }
+                    NSLog("Backdrop: capture failed: \(error)")
+                    return
+                }
             }
         }
     }
 
-    /// Idle: stop capturing; WindowServer pays for every captured frame even when we drop it. The last frame stays.
-    func setIdle(_ idle: Bool) {
-        guard let s = stream else { return }
-        Task { if idle { try? await s.stopCapture() } else { try? await s.startCapture() } }
+    @MainActor private func makeStream(for region: Region) async throws -> SCStream? {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        guard let display = content.displays.first(where: { $0.displayID == region.displayID }) else { return nil }
+        // Exclude our own windows by window: an accessory app may not match by app.
+        let mine = content.windows.filter { $0.owningApplication?.processID == getpid() }
+        let filter = SCContentFilter(display: display, excludingWindows: mine)
+        let cfg = SCStreamConfiguration()
+        cfg.sourceRect = region.rect
+        cfg.width = max(1, Int((region.rect.width * region.scale).rounded()))
+        cfg.height = max(1, Int((region.rect.height * region.scale).rounded()))
+        cfg.minimumFrameInterval = CMTime(value: 1, timescale: 30)
+        cfg.pixelFormat = kCVPixelFormatType_32BGRA
+        cfg.showsCursor = false
+        cfg.queueDepth = 3
+        let stream = SCStream(filter: filter, configuration: cfg, delegate: nil)
+        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
+        return stream
     }
 
     func setFrost(_ frost: Double) {
@@ -79,7 +142,7 @@ final class Backdrop: NSObject, ObservableObject, SCStreamOutput, @unchecked Sen
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sb: CMSampleBuffer, of type: SCStreamOutputType) {
         // Skip frames where nothing behind the glass changed (most of the time, it is the menu bar).
-        guard type == .screen, let pb = sb.imageBuffer,
+        guard outputStream == ObjectIdentifier(stream), type == .screen, let pb = sb.imageBuffer,
               let info = (CMSampleBufferGetSampleAttachmentsArray(sb, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]])?.first,
               let raw = info[.status] as? Int, SCFrameStatus(rawValue: raw) == .complete else { return }
         // Our own window's redraws mark this area dirty even though the window is excluded, so a frame can arrive
@@ -112,13 +175,17 @@ final class Backdrop: NSObject, ObservableObject, SCStreamOutput, @unchecked Sen
     private func publishCapture() {
         nextFrostedFrame = .now() + .milliseconds(67)
         let frost = self.frost
-        let image = capture.flatMap { Self.render($0, frost: frost) }
-        DispatchQueue.main.async { self.frame = image.map { (frost, $0) } }
+        let revision = outputRevision
+        let image = capture.flatMap { Self.render($0, frost: frost, pointHeight: pointHeight) }
+        DispatchQueue.main.async {
+            guard self.revision == revision else { return }
+            self.frame = image.map { (frost, $0) }
+        }
     }
 
-    static func render(_ source: CIImage, frost: Double) -> CGImage? {
+    static func render(_ source: CIImage, frost: Double, pointHeight: CGFloat) -> CGImage? {
         guard frost > 0 else { return imageContext.createCGImage(source, from: source.extent) }
-        let sigma = 7 * frost * source.extent.height / glassBand
+        let sigma = 7 * frost * source.extent.height / pointHeight
         // A strong blur removes fine detail. Rendering fewer pixels also reduces texture uploads.
         let scale = min(1, max(0.25, 2 / sigma))
         let reduced = source.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
