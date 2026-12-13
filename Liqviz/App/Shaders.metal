@@ -89,7 +89,8 @@ static half4 strandGlow(float2 pos, float4 body4, float4 panel4, device const fl
 // colour fringes and a fixed light. e: the bottom edge (n samples). sd: the strands (StemFeed.strands).
 // audio4 = (unused, melody position 0…1 left→right, melody amount 0…1, time)
 [[ stitchable ]] half4 laneRim(float2 pos, SwiftUI::Layer layer, float4 body4, float4 panel4, float4 audio4,
-                               device const float *e, int n, half4 tint, device const float *sd, int sn) {
+                               device const float *e, int n, half4 tint, device const float *sd, int sn,
+                               float backdropOpacity) {
     float mPos = audio4.y, mAmt = audio4.z, t = audio4.w;
     float bd, level, tmp, tl;
     float d = wrapSDF(pos, body4, panel4, e, n, bd, level);
@@ -132,8 +133,9 @@ static half4 strandGlow(float2 pos, float4 body4, float4 panel4, device const fl
     half3 white = half3(1.0);
     half3 mel = mix(white, tint.rgb, 0.35h);
     col += white * half(spec + back + border + glow + seamRim) + mel * half(spot * mAmt * 1.6);
-    col += glowS.rgb;                                  // strands that swing inside the glass glow through it
-    half4 glassC = half4(col * half(aa), half(aa));
+    // Dim the fallback glass while preserving the strand intensity inside and outside its edge.
+    half opacity = half(backdropOpacity);
+    half4 glassC = half4(col * opacity + glowS.rgb, opacity + glowS.a * (1.0h - opacity)) * half(aa);
     half4 outside = half4(min(glowS.rgb, half3(1.0)), glowS.a) * half(1.0 - aa);
     return mix(glassC + outside, half4(0, 0, 0, 1), half(bodyA));
 }
