@@ -108,6 +108,19 @@ struct PlaybackClock: Equatable {
             }
             return
         }
+        // Spotify sends a second update about a second after resuming: the same position with a newer timestamp.
+        // While playback continues, adopting it would set lyrics back by that gap until the next song. A gap over
+        // 2 s is a pause and resume that happened between polls, and is adopted.
+        if !reset, playing, self.playing, snapshotElapsed == value, let old = snapshotTimestamp, let timestamp,
+           timestamp > old, timestamp.timeIntervalSince(old) <= 2 {
+            snapshotTimestamp = timestamp
+            if let newRate, newRate != rate {
+                elapsed = position(at: now)
+                anchor = now
+                rate = newRate
+            }
+            return
+        }
         elapsed = max(0, value)
         anchor = timestamp ?? now
         rate = newRate ?? (reset ? 1 : rate)

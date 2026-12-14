@@ -218,6 +218,16 @@ var timestampOnly = PlaybackClock()
 timestampOnly.update(elapsed: 30, timestamp: origin, playing: true, at: origin)
 timestampOnly.update(elapsed: 30, timestamp: clockTime(10), playing: true, at: clockTime(10))
 near("timestamp refresh corrects playback even when pause/resume happened between polls", timestampOnly.position(at: clockTime(10)), 30)
+// Spotify, captured 2026-12-14 (Bure Din): on resume it reports the new position, then about a second later the
+// same position with a timestamp one (whole) second newer. Adopting that refresh left lyrics ~0.7 s late until the
+// next song.
+var spotifyResume = PlaybackClock()
+spotifyResume.update(elapsed: 27.957, timestamp: clockTime(0), playing: false, at: clockTime(0.2))
+spotifyResume.update(elapsed: 28.207, timestamp: clockTime(10), playing: true, at: clockTime(10.4))
+spotifyResume.update(elapsed: 28.207, timestamp: clockTime(11), playing: true, at: clockTime(11.4), rate: 1)
+near("Spotify's second resume update does not set lyrics back a second", spotifyResume.position(at: clockTime(20)), 38.207)
+spotifyResume.update(elapsed: 28.207, timestamp: clockTime(12), playing: true, at: clockTime(12.4), rate: 1)
+near("a later refresh of the same kind is ignored too", spotifyResume.position(at: clockTime(20)), 38.207)
 clock.update(elapsed: 70, timestamp: clockTime(44), playing: false, at: clockTime(44))
 near("seek while paused updates visible position", clock.position(at: clockTime(50)), 70)
 clock.update(elapsed: 10, timestamp: clockTime(50), playing: true, at: clockTime(51))
