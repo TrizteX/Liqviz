@@ -34,7 +34,11 @@ struct LyricTrack: Equatable {
                   let length = item["duration"] as? Double, abs(length - duration) <= 3 else { return nil }
             let titlePenalty = normalize(item["trackName"] as? String ?? "") == titleKey ? 0.0 : 6.0
             let artistPenalty = normalize(item["artistName"] as? String ?? "") == artistKey ? 0.0 : 2.0
-            return (item, abs(length - duration) + titlePenalty + artistPenalty)
+            // LRCLIB often stores whole-second lengths, so lengths within 1 s are the same recording. Among those,
+            // keep LRCLIB's own order (its first hit is usually the main release, with the best-checked timing):
+            // min(by:) returns the first of equal scores.
+            let gap = abs(length - duration)
+            return (item, (gap <= 1 ? 0 : gap) + titlePenalty + artistPenalty)
         }.min { $0.score < $1.score }?.item
     }
 }
@@ -104,6 +108,19 @@ struct PlaybackClock: Equatable {
             }
             return
         }
+        // Spotify sends a second update about a second after resuming: the same position with a newer timestamp.
+        // While playback continues, adopting it would set lyrics back by that gap until the next song. A gap over
+        // 2 s is a pause and resume that happened between polls, and is adopted.
+        if !reset, playing, self.playing, snapshotElapsed == value, let old = snapshotTimestamp, let timestamp,
+           timestamp > old, timestamp.timeIntervalSince(old) <= 2 {
+            snapshotTimestamp = timestamp
+            if let newRate, newRate != rate {
+                elapsed = position(at: now)
+                anchor = now
+                rate = newRate
+            }
+            return
+        }
         elapsed = max(0, value)
         anchor = timestamp ?? now
         rate = newRate ?? (reset ? 1 : rate)
@@ -116,6 +133,21 @@ struct PlaybackClock: Equatable {
 /// Text is measured and drawn at the same base size. Long rows start with their first words visible.
 enum LyricMarquee {
     static let fontSize: CGFloat = 14
+    /// Lines are measured a size up from how they are drawn (as in 0.1): long lines shrink a little sooner, so
+    /// most fit inside the glass instead of touching its edges or scrolling.
+    static let measureSize: CGFloat = 15
+    /// Rows other than the current one are drawn at this share of full size.
+    static let previewScale: CGFloat = 0.8
+    /// A long upcoming line may shrink to this share of full size before it is shortened with "…".
+    static let previewFloor: CGFloat = 0.65
+
+    /// Font factor (1 = full size, before `previewScale`) for an upcoming line of `width` (measured at
+    /// `measureSize`) so it fits `available` and stays centred, and whether it still needs "…" at that size.
+    static func preview(width: CGFloat, available: CGFloat) -> (font: CGFloat, truncate: Bool) {
+        let fit = available / max(width * previewScale, 1)
+        let floor = previewFloor / previewScale
+        return (max(floor, min(1, fit)), fit < floor)
+    }
 
     static func offset(width: CGFloat, available: CGFloat, elapsed: Double, duration: Double, current: Bool) -> CGFloat {
         let overflow = max(0, width - available)

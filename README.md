@@ -134,16 +134,19 @@ strand that moves only with its own part. When the music stops, the glass melts 
 Prefer Terminal? After step 2, `xattr -dr com.apple.quarantine /Applications/Liqviz.app` skips steps 3 and 4.
 
 ### Updating
-Quit Liqviz (menu bar icon → **Quit**), then repeat steps 1–4. macOS then remembers the old copy's permissions,
-not the new one's. The switch for Liqviz looks on, but the glass stays dark and Screen Recording has no tick. To
-fix it:
+Quit Liqviz (menu bar icon → **Quit**), then repeat steps 1–4. Liqviz is not signed with a paid Apple Developer ID,
+so macOS treats each update as a new app and its old permissions stop applying. From 0.2.0, Liqviz notices this on
+its first launch after an update: it clears its old entries, opens the Screen Recording list in System Settings
+and its own Permissions window. Turn Liqviz on in that list (click **+** if it is not listed), allow audio when
+macOS asks, then quit and reopen Liqviz.
+
+If the glass still stays dark:
 1. Open **System Settings → Privacy & Security → Screen & System Audio Recording**.
 2. Select **Liqviz** in the top list and click **−**.
 3. Click **+**, choose **Applications → Liqviz**, and turn it on.
 4. Quit and reopen Liqviz.
 
-If the visualizer stays flat, do the same in the **System Audio Recording Only** list. This happens on every
-update, because Liqviz is not signed with a paid Apple Developer ID.
+If the visualizer stays flat, do the same in the **System Audio Recording Only** list.
 
 ## Privacy
 - Audio is captured only from Spotify, Firefox, Apple Music, Safari and Chrome, and it is analysed on your Mac.

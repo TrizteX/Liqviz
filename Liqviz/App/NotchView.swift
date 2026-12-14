@@ -425,7 +425,6 @@ struct RollingLyrics: View {
     var avail: CGFloat = 250
     let rowHeight: CGFloat = 20
     var body: some View {
-        let textWidth = max(1, avail - 12)   // keep opening glyphs inside the clip, including rounding and voice swell
         TimelineView(.drawClock) { tl in
             let lines = player.lines
             let pos = player.position(at: tl.date) - tuning.lyricDelay
@@ -436,41 +435,37 @@ struct RollingLyrics: View {
                     if lines.indices.contains(i) {
                         let row = i - cur
                         let w = i < player.lineWidths.count ? player.lineWidths[i] : 0
-                        let fontScale = max(0.85, min(1, textWidth / max(w, 1)))
-                        let rowScale = row == 0 ? 1 + 0.05 * v : 0.8
-                        let lineWidth = w * fontScale * rowScale
-                        let halfOverflow = max(0, (lineWidth - textWidth) / 2)
+                        // Current line, as in 0.1: shrink to at most 85%; a line that still does not fit holds on
+                        // its start, then slides to its end while it is sung.
+                        // Other lines stay centred: shrink down to 65% of full size, then shorten with "…", inside
+                        // the soft fade at both edges of the lyric area.
+                        let usable = avail * 0.88
+                        let preview = LyricMarquee.preview(width: w, available: usable)
+                        let shorten = row != 0 && preview.truncate
+                        let size = LyricMarquee.fontSize * (row == 0 ? max(0.85, min(1, avail / max(w, 1))) : preview.font)
                         let end = i + 1 < lines.count ? lines[i + 1].time : lines[i].time + 4
-                        let dx = LyricMarquee.offset(width: lineWidth, available: textWidth,
-                                                    elapsed: pos - lines[i].time, duration: end - lines[i].time, current: row == 0)
-                        let scrolled = max(0, halfOverflow - dx)
-                        let leftFade = min(1, scrolled / max(1, textWidth * 0.12))
-                        // Ease out the trailing fade as the current line finishes its scroll.
-                        let revealDistance = min(halfOverflow * 0.4, textWidth * 0.12)
-                        let remaining = max(0, halfOverflow + dx)
-                        let reveal = row == 0 && revealDistance > 0 ? max(0, 1 - remaining / revealDistance) : 0
-                        let rightOpacity = reveal * reveal * (3 - 2 * reveal)
+                        let dx = row == 0 ? LyricMarquee.offset(width: w * size / LyricMarquee.fontSize, available: avail,
+                                                               elapsed: pos - lines[i].time,
+                                                               duration: end - lines[i].time, current: true) : 0
                         Text(lines[i].text)
-                            .font(.system(size: LyricMarquee.fontSize * fontScale, weight: .semibold))
+                            .font(.system(size: size, weight: .semibold))
                             .foregroundStyle(.white)
-                            .fixedSize()
-                            .scaleEffect(rowScale)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .fixedSize(horizontal: !shorten, vertical: true)
+                            .frame(maxWidth: shorten ? usable / LyricMarquee.previewScale : nil)
                             .offset(x: dx)
+                            .scaleEffect(row == 0 ? 1 + 0.05 * v : LyricMarquee.previewScale)
                             .shadow(color: .white.opacity(row == 0 ? 0.55 * v : 0), radius: 5)
                             .opacity(row == 0 ? 1 : row == 1 ? 0.6 : 0)
-                            .frame(width: textWidth, height: rowHeight, alignment: .center)
-                            .mask(LinearGradient(stops: [
-                                .init(color: .black.opacity(Double(1 - leftFade)), location: 0),
-                                .init(color: .black, location: 0.12),
-                                .init(color: .black, location: 0.88),
-                                .init(color: .black.opacity(Double(rightOpacity)), location: 1)
-                            ], startPoint: .leading, endPoint: .trailing).frame(width: avail, height: rowHeight + 12))
                             .offset(y: 4 + CGFloat(row) * rowHeight)
                     }
                 }
             }
-            .padding(.horizontal, 6)
-            .frame(width: avail, height: 2 * rowHeight + 6, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06),
+                                         .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
+                                 startPoint: .leading, endPoint: .trailing))
             .animation(tuning.animateLyrics ? .easeInOut(duration: 0.35) : nil, value: cur)
         }
     }

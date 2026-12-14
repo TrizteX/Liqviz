@@ -73,6 +73,23 @@ let lyricCandidates: [[String: Any]] = [
 ]
 expect("lyric match prefers the correct version and closest duration",
        album.bestLyricMatch(in: lyricCandidates)?["syncedLyrics"] as? String, "album")
+// Upcoming lines: centred; shrink to 65% of full size (0.8125 × the 0.8 preview scale), then "…".
+let fits = LyricMarquee.preview(width: 200, available: 250)
+expect("short upcoming line keeps its size", fits.font == 1 && !fits.truncate, true)
+let shrinks = LyricMarquee.preview(width: 350, available: 250)
+near("long upcoming line shrinks to fit", shrinks.font * 350 * 0.8, 250)
+expect("long upcoming line that fits after shrinking is not shortened", shrinks.truncate, false)
+let tooLong = LyricMarquee.preview(width: 600, available: 250)
+near("very long upcoming line stops at 65% of full size", tooLong.font * 0.8, 0.65)
+expect("very long upcoming line is shortened with an ellipsis", tooLong.truncate, true)
+
+// I Wonder (Spotify 243.44 s): LRCLIB lists the Graduation file first at 243.0 s and a fan mix at 243.23 s.
+let wonder = LyricTrack(title: "I Wonder", artist: "Kanye West", duration: 243.44)
+expect("lengths within 1 s keep LRCLIB's order",
+       wonder.bestLyricMatch(in: [
+           ["trackName": "I Wonder", "artistName": "Kanye West", "duration": 243.0, "syncedLyrics": "graduation"],
+           ["trackName": "I Wonder", "artistName": "Kanye West", "duration": 243.2291, "syncedLyrics": "mix"]
+       ])?["syncedLyrics"] as? String, "graduation")
 expect("same title, artist and length: same song", album.sameSong(as: album), true)
 expect("length jitter of 0.4 s: same song",
        album.sameSong(as: LyricTrack(title: "Fix You", artist: "Coldplay", duration: 296.4)), true)
@@ -201,6 +218,16 @@ var timestampOnly = PlaybackClock()
 timestampOnly.update(elapsed: 30, timestamp: origin, playing: true, at: origin)
 timestampOnly.update(elapsed: 30, timestamp: clockTime(10), playing: true, at: clockTime(10))
 near("timestamp refresh corrects playback even when pause/resume happened between polls", timestampOnly.position(at: clockTime(10)), 30)
+// Spotify, captured 2026-12-14 (Bure Din): on resume it reports the new position, then about a second later the
+// same position with a timestamp one (whole) second newer. Adopting that refresh left lyrics ~0.7 s late until the
+// next song.
+var spotifyResume = PlaybackClock()
+spotifyResume.update(elapsed: 27.957, timestamp: clockTime(0), playing: false, at: clockTime(0.2))
+spotifyResume.update(elapsed: 28.207, timestamp: clockTime(10), playing: true, at: clockTime(10.4))
+spotifyResume.update(elapsed: 28.207, timestamp: clockTime(11), playing: true, at: clockTime(11.4), rate: 1)
+near("Spotify's second resume update does not set lyrics back a second", spotifyResume.position(at: clockTime(20)), 38.207)
+spotifyResume.update(elapsed: 28.207, timestamp: clockTime(12), playing: true, at: clockTime(12.4), rate: 1)
+near("a later refresh of the same kind is ignored too", spotifyResume.position(at: clockTime(20)), 38.207)
 clock.update(elapsed: 70, timestamp: clockTime(44), playing: false, at: clockTime(44))
 near("seek while paused updates visible position", clock.position(at: clockTime(50)), 70)
 clock.update(elapsed: 10, timestamp: clockTime(50), playing: true, at: clockTime(51))
