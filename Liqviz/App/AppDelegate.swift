@@ -85,11 +85,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let player = Player()
     var welcomeWindow: NSPanel?
     func applicationDidFinishLaunching(_ n: Notification) {
+        // Before the audio helper starts, so its audio prompt follows a cleared entry.
+        let repaired = PermissionRepair.runIfNeeded()
         Helpers.shared.start(stems: player.visualizer.usesStems)
         AudioHeartbeat.shared.start()
         StemFeed.shared.start()
         player.start()
-        if !UserDefaults.standard.bool(forKey: "welcomed") { showWelcome() }
+        if repaired || !UserDefaults.standard.bool(forKey: "welcomed") { showWelcome() }
         panel = NSPanel(contentRect: .zero,
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .mainMenu + 3

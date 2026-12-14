@@ -340,7 +340,7 @@ final class Player: ObservableObject {
             let parsed = KaraokeTimeline.parseLRC(lrc)
             if track == self.lyricTrack {
                 self.lines = parsed
-                let font = NSFont.systemFont(ofSize: LyricMarquee.fontSize, weight: .semibold)
+                let font = NSFont.systemFont(ofSize: LyricMarquee.measureSize, weight: .semibold)
                 self.lineWidths = parsed.map { ($0.text as NSString).size(withAttributes: [.font: font]).width }
             }
         }

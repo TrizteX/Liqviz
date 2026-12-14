@@ -73,6 +73,23 @@ let lyricCandidates: [[String: Any]] = [
 ]
 expect("lyric match prefers the correct version and closest duration",
        album.bestLyricMatch(in: lyricCandidates)?["syncedLyrics"] as? String, "album")
+// Upcoming lines: centred; shrink to 65% of full size (0.8125 × the 0.8 preview scale), then "…".
+let fits = LyricMarquee.preview(width: 200, available: 250)
+expect("short upcoming line keeps its size", fits.font == 1 && !fits.truncate, true)
+let shrinks = LyricMarquee.preview(width: 350, available: 250)
+near("long upcoming line shrinks to fit", shrinks.font * 350 * 0.8, 250)
+expect("long upcoming line that fits after shrinking is not shortened", shrinks.truncate, false)
+let tooLong = LyricMarquee.preview(width: 600, available: 250)
+near("very long upcoming line stops at 65% of full size", tooLong.font * 0.8, 0.65)
+expect("very long upcoming line is shortened with an ellipsis", tooLong.truncate, true)
+
+// I Wonder (Spotify 243.44 s): LRCLIB lists the Graduation file first at 243.0 s and a fan mix at 243.23 s.
+let wonder = LyricTrack(title: "I Wonder", artist: "Kanye West", duration: 243.44)
+expect("lengths within 1 s keep LRCLIB's order",
+       wonder.bestLyricMatch(in: [
+           ["trackName": "I Wonder", "artistName": "Kanye West", "duration": 243.0, "syncedLyrics": "graduation"],
+           ["trackName": "I Wonder", "artistName": "Kanye West", "duration": 243.2291, "syncedLyrics": "mix"]
+       ])?["syncedLyrics"] as? String, "graduation")
 expect("same title, artist and length: same song", album.sameSong(as: album), true)
 expect("length jitter of 0.4 s: same song",
        album.sameSong(as: LyricTrack(title: "Fix You", artist: "Coldplay", duration: 296.4)), true)

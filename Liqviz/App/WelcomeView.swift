@@ -11,6 +11,10 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Liqviz needs two permissions").font(.title2.weight(.semibold))
+            if PermissionRepair.didRepair {
+                Text("Liqviz was updated, so macOS needs its permissions again. Turn Liqviz on in the System Settings list that just opened (if it is not listed, click + and choose Applications → Liqviz).")
+                    .font(.callout.weight(.medium)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+            }
             Text("Enable recording in System Settings. The audio row shows Working once a supported player connects; a missing tick can also mean it is waiting for a player.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             permission("waveform", "System Audio Recording",
