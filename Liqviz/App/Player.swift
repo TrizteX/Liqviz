@@ -242,7 +242,10 @@ final class Player: ObservableObject {
         var updatedClock = clock
         updatedClock.update(elapsed: timing.elapsed, timestamp: timing.timestamp,
                             playing: nowPlaying, at: now,
-                            reset: title != self.title || artist != self.artist || sourceChanged || itemChanged,
+                            // Not on an item ID change alone: Spotify issues a new one around a resume, and the
+                            // reset then adopted its stale second update (lyrics ~1 s late until the next song).
+                            // Replaying the same song is still picked up, by its position jumping back.
+                            reset: title != self.title || artist != self.artist || sourceChanged,
                             rate: j["playbackRate"] as? Double)
         if updatedClock != clock { clock = updatedClock }
         if nowPlaying != playing { playing = nowPlaying }
